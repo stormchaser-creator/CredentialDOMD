@@ -8,7 +8,7 @@ import { loadAuthOffer } from "../../utils/authOffer";
 import { sendAuthVisit } from "../../utils/visitBeacon";
 import { watchChunkFailures, chunkRecoveryStep, CHUNK_RETRY_DELAY_MS } from "../../utils/chunkRecovery.js";
 import { resolveChunkFailure } from "../../lib/errorReport.js";
-import { PAY_FIRST_SIGNUP_ENABLED, PAY_FIRST_COPY, readSigninLink, readSignupReturn, readStartSignup, startSignup } from "../../utils/payFirstSignup.js";
+import { PAY_FIRST_SIGNUP_ENABLED, PAY_FIRST_COPY, STATIC_SIGNUP_OFFER, readSigninLink, readSignupReturn, readStartSignup, startSignup } from "../../utils/payFirstSignup.js";
 import PayFirstReturn from "./PayFirstReturn.jsx";
 import { inlineLinkTap } from "../shared/actionButton.js";
 
@@ -178,8 +178,13 @@ function AuthPage() {
   // /app/?start=signup (every Sign up on the site): the sign-up-and-pay page,
   // with the Log in form folded away until asked for.
   const signUpPage = payFirst && !signupReturn && readStartSignup(window.location.search);
-  // Only with the live price line: a paused or unreadable offer leaves it out.
-  const signUpOffered = payFirst && !closed && !!offer?.action;
+  // A live offer with its price line, or none yet (loading, slow, failed):
+  // the static founding text stands in (payFirstSignup.STATIC_SIGNUP_OFFER) and
+  // the server refuses after the press if it must. Only a live offer that is
+  // paused or full (no price line), or the server's own "not open", closes it.
+  const liveClosed = !!offer && !offer.action;
+  const signUpOffered = payFirst && !closed && !liveClosed;
+  const shownOffer = offer || (signUpOffered && !signupReturn ? STATIC_SIGNUP_OFFER : null);
   const signInOnly = payFirst;
   const beginSignup = async () => {
     if (starting) return;
@@ -237,17 +242,17 @@ function AuthPage() {
           </p>
         </div>
 
-        {offer === undefined && <div data-auth-offer-reserved="" aria-hidden="true" style={{ margin: "0 0 14px", minHeight: reserved.offer }} />}
-        {offer && (
-          <div data-auth-offer style={{
+        {offer === undefined && !shownOffer && <div data-auth-offer-reserved="" aria-hidden="true" style={{ margin: "0 0 14px", minHeight: reserved.offer }} />}
+        {shownOffer && (
+          <div data-auth-offer {...(shownOffer.fallback ? { "data-auth-offer-static": "" } : {})} style={{
             margin: "0 0 14px", padding: "12px 14px", borderRadius: 12, textAlign: "center",
             border: `1px solid ${T.accent}`, backgroundColor: T.card, minHeight: reserved.offer, boxSizing: "border-box",
           }}>
-            {offer.action && <p data-auth-offer-action="" style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 800, color: T.text, lineHeight: 1.3 }}>{offer.action}</p>}
-            <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: T.text, lineHeight: 1.4 }}>{offer.headline}</p>
+            {shownOffer.action && <p data-auth-offer-action="" style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 800, color: T.text, lineHeight: 1.3 }}>{shownOffer.action}</p>}
+            <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: T.text, lineHeight: 1.4 }}>{shownOffer.headline}</p>
             {/* The annual amount and that it renews, before an account is made (funnel 2026-10-14). */}
-            {offer.renewal && <p data-auth-offer-renewal="" style={{ margin: "4px 0 0", fontSize: 12.5, color: T.text, lineHeight: 1.5 }}>{offer.renewal}</p>}
-            <p style={{ margin: "4px 0 0", fontSize: 12.5, color: T.textMuted, lineHeight: 1.5 }}>{offer.status}</p>
+            {shownOffer.renewal && <p data-auth-offer-renewal="" style={{ margin: "4px 0 0", fontSize: 12.5, color: T.text, lineHeight: 1.5 }}>{shownOffer.renewal}</p>}
+            <p style={{ margin: "4px 0 0", fontSize: 12.5, color: T.textMuted, lineHeight: 1.5 }}>{shownOffer.status}</p>
             {signUpOffered && !signupReturn && (
               <>
                 <label data-pay-first-terms="" style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "12px 0 0", textAlign: "left", fontSize: 13.5, color: T.text, lineHeight: 1.5, cursor: "pointer" }}>
@@ -265,7 +270,7 @@ function AuthPage() {
             )}
           </div>
         )}
-        {payFirst && !signupReturn && offer !== undefined && !signUpOffered && (
+        {payFirst && !signupReturn && !signUpOffered && (offer !== undefined || closed) && (
           <p data-pay-first-closed="" role="status" style={{ margin: "0 0 14px", fontSize: 13.5, color: T.text, lineHeight: 1.5, textAlign: "center" }}>{PAY_FIRST_COPY.closed}</p>
         )}
         {signupReturn && (

@@ -1,6 +1,7 @@
 /**
  * The return from Stripe Checkout. limited-checkout sends a buyer back to
  * /app/?billing=complete (success_url) or /app/?billing=canceled (cancel_url).
+ * A pay first sign-up's return screen leaves /app/?billing=joined behind.
  *
  * "complete" means Stripe finished the Checkout, not that the membership is
  * recorded: the webhook settles it a moment later. The app says so and asks
@@ -24,6 +25,11 @@ export const BILLING_RETURN_COPY = Object.freeze({
   confirmed: "Your membership is confirmed.",
   delayed: "Confirming your membership is taking longer than usual. Check again in a minute, or contact support@credentialdomd.com.",
   canceled: "Checkout was canceled. Nothing was charged.",
+  // Back from one step, pay first sign-up (?billing=joined): the account and
+  // its membership were settled before this browser was signed in, so there
+  // is nothing to confirm. One line, and one way forward (BillingReturnNotice).
+  joined: "Payment received. Welcome to CredentialDOMD.",
+  addFirstLicense: "Add your first license",
   // The membership page in place of its offers while the purchase is confirmed.
   membershipPending: "Your checkout is being confirmed. There is nothing more to choose or pay here.",
 });
@@ -31,12 +37,21 @@ export const BILLING_RETURN_COPY = Object.freeze({
 /** The support address in the delayed line, to render as a mailto link. */
 export const BILLING_SUPPORT_EMAIL = "support@credentialdomd.com";
 
-/** "complete", "canceled" or null, from a location.search string. */
+/**
+ * "complete", "canceled" or null, from a location.search string. A pay first
+ * return (billing=joined) is a completed Checkout too: every guard that keeps
+ * a member who has just paid from being asked to pay again applies to it.
+ */
 export function readBillingReturn(search) {
   try {
     const value = new URLSearchParams(typeof search === "string" ? search : "").get("billing");
-    return value === "complete" || value === "canceled" ? value : null;
+    return value === "complete" || value === "canceled" ? value : value === "joined" ? "complete" : null;
   } catch { return null; }
+}
+
+/** True for the pay first return (billing=joined, payFirstSignup.afterSignupReturn). */
+export function readJoinedReturn(search) {
+  try { return new URLSearchParams(typeof search === "string" ? search : "").get("billing") === "joined"; } catch { return false; }
 }
 
 /** The same address without the billing parameter; everything else, the hash included, stays. */

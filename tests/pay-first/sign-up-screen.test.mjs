@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readSignupReturn, readStartSignup, afterSignupReturn, makeNonce, nonceDigest, startSignup, signupStatus, signInWithTicket, keptNonce, PAY_FIRST_COPY } from '../../src/utils/payFirstSignup.js';
+import { readSignupReturn, readStartSignup, afterSignupReturn, makeNonce, nonceDigest, startSignup, signupStatus, signInWithTicket, keptNonce, PAY_FIRST_COPY, STATIC_SIGNUP_OFFER } from '../../src/utils/payFirstSignup.js';
+import { readBillingReturn, readJoinedReturn } from '../../src/utils/billingReturn.js';
 
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -75,11 +76,12 @@ test('flag on with a live offer: Sign up in the offer box, the form only signs i
   assert.deepEqual([...new Set(html.match(/\$\d+/g))], ['$99']);
 });
 
-test('flag on, no account-first fallback: no offer, a paused offer, or the server says off', async () => {
+test('flag on, no account-first fallback: a paused or full offer, or the server says off', async () => {
   // Owner, 2026-11-24: one step. With the build flag on the Clerk form never
   // offers sign-up; when Sign up cannot open the screen says so, and Log in works.
   const page = await compile({ VITE_PAY_FIRST_SIGNUP_ENABLED: 'true' });
-  for (const [label, state] of [['offer failed', { offer: null }], ['paused offer', { offer: { headline: 'h', status: 'Paused.' } }], ['server off', { offer: OFFER, pf: { closed: true } }]]) {
+  for (const [label, state] of [['paused offer', { offer: { headline: 'h', status: 'Paused.' } }], ['server off', { offer: OFFER, pf: { closed: true } }],
+    ['server off before the offer loaded', { offer: undefined, pf: { closed: true } }], ['server off after the offer failed', { offer: null, pf: { closed: true } }]]) {
     for (const search of ['', '?start=signup']) {
       const html = render(page, { ...state, search });
       assert.match(html, /data-with-sign-up="false"/, label);
@@ -88,8 +90,40 @@ test('flag on, no account-first fallback: no offer, a paused offer, or the serve
       assert.doesNotMatch(html, /data-pay-first-signup/, label);
       assert.match(html, /data-pay-first-closed=""[^>]*>Sign up is not open right now\. Try again soon\.</, label);
       assert.doesNotMatch(html, /Already have an account\? Use the same email address/, label);
+      assert.doesNotMatch(html, /data-auth-offer-static/, label);
     }
   }
+});
+
+test('flag on: a failed, slow or unfinished offer fetch still shows the Terms tick and Sign up', async () => {
+  // Audit 2026-11-29 item 1: the server (public-signup-checkout) is the real
+  // gate, so a network hiccup must not hide Sign up from someone ready to pay.
+  const page = await compile({ VITE_PAY_FIRST_SIGNUP_ENABLED: 'true' });
+  for (const [label, offer] of [['offer failed or timed out', null], ['offer not back yet', undefined]]) {
+    for (const search of ['', '?start=signup']) {
+      const html = render(page, { offer, search });
+      assert.match(html, /data-auth-offer-static=""/, label);
+      assert.match(html, /<button[^>]*data-pay-first-signup=""[^>]*>Sign up<\/button>/, label);
+      assert.match(html, /data-pay-first-terms=""[\s\S]*?<input type="checkbox"/, label);
+      assert.doesNotMatch(html, /data-pay-first-closed/, label);
+      assert.doesNotMatch(html, /data-auth-offer-reserved/, label);
+      // The site's static founding text, and a renewal line that names no amount the server might not honor.
+      assert.match(html, new RegExp(STATIC_SIGNUP_OFFER.headline.replace(/[$.]/g, '\\$&')), label);
+      assert.ok(html.indexOf(STATIC_SIGNUP_OFFER.renewal) > -1 && html.indexOf(STATIC_SIGNUP_OFFER.renewal) < html.indexOf('data-pay-first-terms'), label);
+      assert.deepEqual([...new Set(html.match(/\$\d+/g))], ['$99'], label);
+      assert.doesNotMatch(STATIC_SIGNUP_OFFER.renewal, /\$/, label);
+      assert.match(html, /data-with-sign-up="false"/, label);
+    }
+  }
+  // The refusal after the press shows on the same box: full, or not open.
+  assert.match(render(page, { offer: null, pf: { error: PAY_FIRST_COPY.full } }), /role="alert"[^>]*>Founding checkout is temporarily unavailable\.</);
+  // Flag off: nothing changes (no static box, login first).
+  const off = render(await compile({}), { offer: null });
+  assert.doesNotMatch(off, /data-auth-offer|data-pay-first/);
+  // Back from Checkout the static box stays away.
+  assert.doesNotMatch(render(page, { offer: null, search: '?signup=cs_test_abc' }), /data-auth-offer-static/);
+  // The static copy has no dashes.
+  for (const text of Object.values(STATIC_SIGNUP_OFFER).filter(v => typeof v === 'string')) assert.doesNotMatch(text, /[-–—]/);
 });
 
 test('flag on: the Terms tick is on our page, before Checkout', async () => {
@@ -137,6 +171,12 @@ test('back from Checkout: setting up, the form hidden until Log in', async () =>
   assert.match(still, /Still setting up\. We&#x27;ll keep trying\. You can log in with the email you used at checkout\./);
   assert.match(still, /data-pay-first-login=""[^>]*>Log in</);
   assert.match(render(page, { offer: OFFER, search: '?signup=cs_test_abc', phase: 'already_member' }), /You already have a membership\. Log in\./);
+  // needs_owner ("delayed"): nothing retries it, so no "keep trying"; Log in is the next step.
+  const delayed = render(page, { offer: OFFER, search: '?signup=cs_test_abc', phase: 'delayed' });
+  assert.match(delayed, /data-pay-first-return="delayed"/);
+  assert.match(delayed, /Your account needs a check by our team before it opens\. Log in later with the email you used at checkout\./);
+  assert.doesNotMatch(delayed, /keep trying/i);
+  assert.match(delayed, /data-pay-first-login=""[^>]*>Log in</);
   const shown = render(page, { offer: OFFER, search: '?signup=cs_test_abc', pf: { showLogIn: true }, phase: 'login' });
   assert.match(shown, /data-auth-widget="" style="display:flex/);
   assert.match(shown, /data-with-sign-up="false"/);
@@ -148,6 +188,7 @@ test('copy: only built things are claimed', () => {
   assert.equal(PAY_FIRST_COPY.alreadyHaveMembership, 'You already have a membership. Log in.');
   assert.equal(PAY_FIRST_COPY.signUp, 'Sign up');
   assert.equal(PAY_FIRST_COPY.logIn, 'Log in');
+  assert.doesNotMatch(PAY_FIRST_COPY.delayed, /keep trying|[-–—]/i);
 });
 
 test('return links and the address afterwards', () => {
@@ -155,7 +196,12 @@ test('return links and the address afterwards', () => {
   assert.equal(readSignupReturn('?signup=canceled'), null);
   assert.equal(readSignupReturn('?signup=cs_<script>'), null);
   assert.equal(readStartSignup('?start=signup'), true);
-  assert.equal(afterSignupReturn({ pathname: '/app/', search: '?signup=cs_x&x=1', hash: '#h' }), '/app/?x=1&billing=complete#h');
+  // billing=joined: settled before sign-in, so the app says so once and offers the first license.
+  assert.equal(afterSignupReturn({ pathname: '/app/', search: '?signup=cs_x&x=1', hash: '#h' }), '/app/?x=1&billing=joined#h');
+  // It is still a completed Checkout to every guard that keeps a new member from being asked to pay again.
+  assert.equal(readBillingReturn('?billing=joined'), 'complete');
+  assert.equal(readJoinedReturn('?billing=joined'), true);
+  assert.equal(readJoinedReturn('?billing=complete'), false);
 });
 
 test('the nonce stays in the browser; only its sha256 is sent', async () => {

@@ -55,14 +55,14 @@ export function offerPresentation(value) {
     || (value.bundleAvailable !== undefined && value.bundleAvailable !== (value.phase !== 'founding'))) throw Error('Unavailable');
   const phase = value.phase === 'founding' ? 'Founding' : value.phase === 'earlybird' ? 'Early bird' : 'Standard';
   const rate = `$${value.annualCents / 100}/year`;
-  // Paused: an account made now is held at the pay first gate until checkout
-  // reopens, so the status line says that rather than promising an account
-  // that opens now.
+  // Paused or full: sign up is pay first (an account is made only after
+  // payment), so while checkout is closed no account can be made either. The
+  // status line says that plainly and promises nothing for later.
   const paused = value.availability === 'paused';
   const status = paused
-    ? 'Paid checkout is paused, so no payment is taken now. An account you create today opens when checkout reopens and your payment completes.'
+    ? 'Sign up is not open right now. No payment is taken, and creating an account is not offered while it is closed.'
     : value.availability === 'temporarily_full'
-      ? 'Founding checkout is temporarily unavailable. Creating an account does not reserve a place.'
+      ? 'Founding checkout is temporarily unavailable. Sign up is not open right now, and creating an account is not offered while it is closed.'
       : 'Your offer is confirmed before payment. Your account opens when payment completes, with our 100% money back guarantee.';
   // The signup label is the same in every state (owner, 2026-11-16); the
   // status line carries paused and temporarily full. The amount below is the
@@ -106,8 +106,9 @@ export function offerPresentation(value) {
 //                         from text printed in the page
 //   data-home-status      the availability line, in "sign up" wording
 const BUNDLE_OFFER = `Credential + Practice is ${usd(BUNDLE_CENTS)}/year total at first purchase, with no early bird discount.`;
-const HOME_PAUSED = 'Paid checkout is paused, so no payment is taken now. If you sign up today, your account opens when checkout reopens and your payment completes.';
-const HOME_FULL = 'Founder plan checkout is temporarily unavailable. Signing up does not reserve a place.';
+// Closed states, in pay first wording: no account is made while closed.
+const HOME_PAUSED = 'Sign up is not open right now. No payment is taken, and creating an account is not offered while it is closed.';
+const HOME_FULL = 'Founder plan checkout is temporarily unavailable. Sign up is not open right now, and creating an account is not offered while it is closed.';
 // The cap itself is never printed (owner, 2026-11-20): only how many places
 // are left at the founding price, e.g. "37 spots left at $99/year".
 export const founderSpotsText = left => Number.isInteger(left) && left >= 1 && left <= 100
