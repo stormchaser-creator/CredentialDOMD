@@ -4,6 +4,7 @@ import { AlertIcon, EmailIcon, TextMsgIcon } from "../shared/Icons";
 import { generateAlerts, buildNotificationMessage, composeEmail, textAlert } from "../../utils/notifications";
 import { MS_PER_DAY } from "../../utils/helpers";
 import { emailRemindersOn } from "../../utils/reminderPreferences";
+import { bannerSnoozeEnd, bannerSnoozeHolds } from "../../utils/snoozeLimits";
 
 function NotificationBanner({ onOpenCenter }) {
   const { data, updateSettings, addItem, theme: T } = useApp();
@@ -23,7 +24,9 @@ function NotificationBanner({ onOpenCenter }) {
   const hasPhone = s.phone?.length >= 7;
   const hasContact = hasEmail || hasPhone;
 
-  const isSnoozed = s.snoozedUntil && new Date(s.snoozedUntil) > now && s.alertsFingerprint === alerts.fingerprint;
+  // A snooze never reaches past the nearest deadline (snoozeLimits.js).
+  const isSnoozed = bannerSnoozeHolds(s.snoozedUntil, now, alerts.deadlineDays) && s.alertsFingerprint === alerts.fingerprint;
+  const snoozeEnd = bannerSnoozeEnd(now, alerts.effectiveFreqDays, alerts.deadlineDays);
   const lastNotified = s.lastNotified ? new Date(s.lastNotified) : null;
   const freqMs = alerts.effectiveFreqDays * MS_PER_DAY;
   const sendIsDue = !lastNotified || (now - lastNotified) >= freqMs;
@@ -122,9 +125,11 @@ function NotificationBanner({ onOpenCenter }) {
     addItem("notificationLog", { id: crypto.randomUUID(), date: new Date().toISOString(), method, alertCount: alerts.count });
   };
 
+  // Ends at the alert's cadence or the start of the nearest deadline day,
+  // whichever is first; nothing to snooze when a deadline is today.
   const snooze = () => {
-    const snoozeUntil = new Date(now.getTime() + alerts.effectiveFreqDays * MS_PER_DAY).toISOString();
-    updateSettings({ snoozedUntil: snoozeUntil, alertsFingerprint: alerts.fingerprint });
+    if (!snoozeEnd) return;
+    updateSettings({ snoozedUntil: snoozeEnd.toISOString(), alertsFingerprint: alerts.fingerprint });
   };
 
   const freqLabel = alerts.effectiveFreqDays === 1 ? "daily"
@@ -154,7 +159,7 @@ function NotificationBanner({ onOpenCenter }) {
           <AlertIcon />
           <span style={{ fontSize: 14, fontWeight: 700, color: fgColor }}>{alertSummary}</span>
         </div>
-        <button onClick={snooze} style={{ position: "relative", padding: "0 10px", minHeight: 32, margin: "-6px 0", borderRadius: 6, border: "none", backgroundColor: "rgba(0,0,0,0.08)", color: T.textMuted, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Snooze</button>
+        {snoozeEnd && <button onClick={snooze} style={{ position: "relative", padding: "0 10px", minHeight: 32, margin: "-6px 0", borderRadius: 6, border: "none", backgroundColor: "rgba(0,0,0,0.08)", color: T.textMuted, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Snooze</button>}
       </div>
       <div style={{ fontSize: 12, color: T.text, marginBottom: 4, lineHeight: 1.3 }}>
         {sendIsDue || fingerprintChanged ? "Notification due. Send yourself an alert:" : "Alerts active. Renew credentials to clear."}

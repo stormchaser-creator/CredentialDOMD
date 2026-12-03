@@ -37,7 +37,7 @@ test('unavailable or inconsistent public policy never invents a founding price o
   assert.equal((await createPublicMembershipOfferHandler({readOffer:async()=>{throw Error('private database detail');}})(request())).status,503);
 });
 
-test('Founder spots left passes only as a whole number while the Founder plan is open (20261120150000)',async()=>{
+test('Founder spots left passes only as a whole number while the Founding Credential is open (20261120150000)',async()=>{
   const read=value=>createPublicMembershipOfferHandler({readOffer:async()=>value})(request()).then(r=>r.json());
   const open={...offer,bundleAvailable:false};
   assert.deepEqual(await read({...open,founderSpotsLeft:37,paidCount:63,email:'private@example.invalid'}),{...open,founderSpotsLeft:37});

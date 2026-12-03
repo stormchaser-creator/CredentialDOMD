@@ -37,6 +37,7 @@ import { withStoragePath } from "../utils/docStoragePath.js";
 import { clearServerBilled, setRecordsRefresher } from "../utils/serverBilling.js";
 import { trackedStates } from "../utils/compliance.js";
 import { generateAlerts, fireBrowserNotification, buildNotificationMessage } from "../utils/notifications";
+import { bannerSnoozeHolds } from "../utils/snoozeLimits";
 import { MS_PER_DAY, generateId } from "../utils/helpers";
 import {
   supabase,
@@ -2384,7 +2385,8 @@ export function useNotifications() {
       }));
     }
 
-    if (s.snoozedUntil && new Date(s.snoozedUntil) > now && !fingerprintChanged) return;
+    // A snooze never reaches past the nearest deadline (snoozeLimits.js).
+    if (bannerSnoozeHolds(s.snoozedUntil, now, alerts.deadlineDays) && !fingerprintChanged) return;
 
     const freqMs = alerts.effectiveFreqDays * MS_PER_DAY;
     const lastNotified = s.lastNotified ? new Date(s.lastNotified) : null;

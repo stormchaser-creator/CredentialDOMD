@@ -35,7 +35,7 @@ export function publicMembershipEndpoint(supabaseUrl) {
   }
   return `${url.origin}/functions/v1/public-membership-offer`;
 }
-// The Founder plan only (owner, 2026-11-16): no later price, package or trial
+// The Founding Credential only (owner, 2026-11-16): no later price, package or trial
 // is printed while founding lasts.
 export const publicLaunchCostAnswer = view => [view.availability, view.foundingRate, view.promisedBeta,
   view.foundingPractice, view.lifetimeException, view.refundGuarantee].join(' ');
@@ -119,7 +119,8 @@ const minimumSlots = {
   locums: { cta: 2, 'signup-button': 2, 'early-release': 1, participation: 1, 'faq-cost': 1, 'faq-json': 1, 'signup-heading': 1, 'signup-eyebrow': 2, 'signup-card-heading': 1, 'refund-guarantee': 1 },
   help: { cta: 1, 'early-release': 1, participation: 1 },
   cme: { cta: 1, 'early-release': 1, participation: 1 },
-  'state-guides': { cta: 4, 'guide-note': 4, 'guide-offer': 1, 'early-release': 1, participation: 1 },
+  // Three guide forms since the renewal reminder replaced the hero's (2026-12-03).
+  'state-guides': { cta: 4, 'guide-note': 3, 'guide-offer': 1, 'early-release': 1, participation: 1 },
   'state-index': { cta: 4, 'early-release': 1, participation: 1 },
   // The physician assistant and nurse practitioner guides (scripts/build-profession-guides.mjs).
   'profession-guides': { cta: 4, 'guide-offer': 1, 'early-release': 1, participation: 1 },
@@ -172,7 +173,7 @@ export function renderLaunchSlot(slot, fallback, surface, view) {
     return `${match[1]}\n${JSON.stringify(json, null, 2).replace(/</g, '\\u003c')}\n${match[3]}`;
   }
   if (slot === 'faq-cost') return escapeHtml(publicLaunchCostAnswer(view));
-  if (slot === 'meta') return fallback.replace(/Membership opens by invitation\.|Paid membership opens by invitation; card required at checkout\./g, '$99/yr Founder plan while spots last. Early release; card required at checkout.');
+  if (slot === 'meta') return fallback.replace(/Membership opens by invitation\.|Paid membership opens by invitation; card required at checkout\./g, '$99/yr Founding Credential while spots last. Early release; card required at checkout.');
   if (slot === 'founding-price') return `<b data-membership-price>${escapeHtml(view.publicPrice)}</b><span data-membership-price-label>${escapeHtml(view.publicPriceLabel)}</span>`;
   // A later phase replaces this paragraph (membership-offer.js), so a later
   // rate never keeps the founding "Practice included" line.
@@ -196,7 +197,7 @@ export function renderLaunchSlot(slot, fallback, surface, view) {
     'signup-trust': 'Early release · Card required at checkout',
     'founding-headline': view.publicRateHeadline,
     // The home page prints the later members' trial inside its hidden
-    // after-founders card; every other page states the Founder plan's alone.
+    // after-founders card; every other page states the Founding Credential's alone.
     'practice-trial': surface === 'home' ? view.practiceTrial : view.foundingPractice,
     'promised-beta': view.promisedBeta,
     'lifetime-exception': view.lifetimeException,

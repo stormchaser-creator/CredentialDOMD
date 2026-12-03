@@ -208,7 +208,7 @@ with tempfile.TemporaryDirectory(prefix='founding-cap-', dir='/tmp') as temp:
         check('110 concurrent accounts claim exactly96 public seats and14 pending; totalnever exceeds100', len(winners) == 96 and len(losers) == 14 and count('livemode') == 100 and len({c['quote']['public_founding_slot'] for c in winners.values()}) == 96)
         public_offer = value('public_membership_offer()')
         check('100 occupied but zero paid stays99 temporarily full, never switches149', count("livemode and state='paid'") == 0 and public_offer['annualCents'] == 9900 and public_offer['availability'] == 'temporarily_full' and claim(losers[0], pending_previews[losers[0]])['state'] == 'founding_capacity_pending')
-        check('a full Founder plan sends no spots-left number', 'founderSpotsLeft' not in public_offer)
+        check('a full Founding Credential sends no spots-left number', 'founderSpotsLeft' not in public_offer)
         check('capacity-denied accounts have no attempt or accepted quote', int(sql(f"select count(*) from billing_checkout_attempts where profile_id in ({','.join(text(pid(n)) for n in losers)})").stdout) == 0)
         enroll(600, account=True)
         bundle_claim = claim(600, preview(600, 'core_locum'))

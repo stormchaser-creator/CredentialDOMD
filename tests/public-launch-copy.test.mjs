@@ -37,10 +37,10 @@ for (const page of ['index', 'locums']) {
     assert.match(html, /card (?:is )?required at checkout/i);
     if (page === 'index') {
       // Owner decisions 2026-11-13 and 2026-11-15: the home page shows only the
-      // $99 Founder plan while Founder spots remain, and says "Sign up today".
+      // $99 Founding Credential while Founder spots remain, and says "Sign up today".
       assert.match(html, />Sign up today<\/a>/);
       assert.doesNotMatch(html, /Create your account/);
-      assert.match(html, /The Founder plan is \$99 a year while Founder spots last, with everything included: Credential and Practice/);
+      assert.match(html, /Founding Credential membership is \$99 a year while Founder spots last and includes both Credential and Practice/);
     } else {
       // Owner, 2026-11-16: every page says "Sign up" or "Sign up today".
       assert.match(html, />Sign up today<\/a>/);
@@ -48,7 +48,7 @@ for (const page of ['index', 'locums']) {
       assert.match(html, />Log in<\/a>/);
       assert.doesNotMatch(html, /Create your account|>Sign in</);
       assert.match(html, /Founding Credential is \$99\/year while Founder spots last/);
-      assert.match(html, /<meta name="description" content="[^"]*\$99\/yr Founder plan while spots last\. Early release; card required at checkout\.">/);
+      assert.match(html, /<meta name="description" content="[^"]*\$99\/yr Founding Credential while spots last\. Early release; card required at checkout\.">/);
     }
     assert.match(html, /30 days free with no card, starting when they first activate their account with a verified email address/);
     assert.match(html, /signing in again does not restart those 30 days/);
@@ -91,7 +91,7 @@ test('locums visible cost answer and FAQ structured data are identical', async (
   assert.match(cost, /card at checkout/);
   assert.doesNotMatch(cost, /waitlist/i);
 });
-test('OFF help fixture is unchanged and production help presents verified beta and the Founder plan\'s Practice', async () => {
+test('OFF help fixture is unchanged and production help presents verified beta and the Founding Credential\'s Practice', async () => {
   const help = JSON.parse(await read('public/knowledge/credentialdo-help.json'));
   const html = await read('landing/help.html');
   const videos = await loadVideoCatalog(root);

@@ -5,7 +5,7 @@
 // screen share. Early-bird and standard keep the 30 day trial. Public copy
 // written for this change carries no hyphen and no dash.
 // Owner, 2026-11-16: while founding lasts the site names one plan. /locums
-// and /help print the Founder plan's Practice sentence alone, with no later
+// and /help print the Founding Credential's Practice sentence alone, with no later
 // price, package or trial; the Terms state the $99 founding price only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,12 +26,12 @@ const reply = (phase, patch = {}) => ({ schemaVersion: 1, phase, annualCents: PH
 const between = (html, start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
 
 // Unified home page (2026-11-15): while Founder spots remain the page prints
-// one plan, the $99 Founder plan with Credential and Practice, and no later
+// one plan, the $99 Founding Credential with Credential and Practice, and no later
 // price. The later plan's words arrive only from a validated live offer.
 test('the landing hero and the $99 card say Practice is included while a member', async () => {
   const output = renderPublicLaunch(await read('landing/index.html'), 'home');
   const hero = between(output, '<section class="hero"', '</section>');
-  assert.match(visible(hero), /Founder plan: \$99\/year, everything included/);
+  assert.match(visible(hero), /Founding Credential: \$99\/year, everything included/);
   assert.match(visible(hero), /Your rate stays locked for life while your membership is active/);
   const card = between(output, '<div class="price-card" data-founder-only>', '<div class="terms">');
   assert.match(visible(card), /\$99\s*\/year/);
@@ -77,7 +77,7 @@ test('the /locums membership card leads with the $99 founding offer, names no pa
   const card = visible(between(output, '<div class="beta-card', '</div>'));
   const at = text => card.indexOf(text);
   assert.ok(at(view.foundingRate) >= 0 && at(view.foundingPractice) > at(view.foundingRate), 'founding first');
-  assert.equal(at(view.fullPackage), -1, 'no package beside the Founder plan');
+  assert.equal(at(view.fullPackage), -1, 'no package beside the Founding Credential');
   assert.equal(at(view.practiceTrial), -1, 'no later members\' trial');
   assert.doesNotMatch(visible(output), /\$\s?(?:149|199|245)\b|early bird|Create your account/i);
   assert.ok(at(view.refundGuarantee) > at(view.foundingPractice), 'the guarantee is in the card');
@@ -89,7 +89,7 @@ test('the home page no longer says "No free trial" against the Practice trial', 
   assert.doesNotMatch(await read('landing/index.html'), /No free trial/);
 });
 
-test('the Founder plan\'s Practice sentence is the same on /locums, /help and /terms, and the terms keep their trial paragraph', async () => {
+test('the Founding Credential\'s Practice sentence is the same on /locums, /help and /terms, and the terms keep their trial paragraph', async () => {
   const locums = visible(renderPublicLaunch(await read('landing/locums.html'), 'locums'));
   assert.ok(locums.includes(view.foundingPractice) && !locums.includes(view.practiceTrial), '/locums card and cost answer');
   const help = publicLaunchHelp(JSON.parse(await read('public/knowledge/credentialdo-help.json')));
@@ -125,7 +125,7 @@ test('the rendered price blocks spell "early bird" one way and carry no hyphen o
   // The home page prints no later price while founding lasts, in the page or its description.
   assert.doesNotMatch(home.replace(/<script type="module"[^>]*><\/script>/, ''), /\$\s?(?:149|199|245)\b/);
   const meta = home.match(/<meta name="description" content="([^"]*)">/)[1];
-  assert.match(meta, /\$99\/yr Founder plan/);
+  assert.match(meta, /\$99\/yr Founding Credential/);
   // The /locums card's price paragraphs.
   const locums = renderPublicLaunch(await read('landing/locums.html'), 'locums');
   const card = visible(between(locums, '<div class="beta-card', view.promisedBeta.slice(0, 40)));

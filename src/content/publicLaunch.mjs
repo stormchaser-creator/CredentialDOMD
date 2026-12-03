@@ -59,8 +59,8 @@ export function assertPublicLaunchReady(mode = PUBLIC_LAUNCH_MODE, wired = WIRED
 // no longer offers $99 in a sentence the hero repaint does not reach.
 export const FOUNDING_AVAILABILITY = 'Founding Credential is $99/year while Founder spots last.';
 export const FOUNDING_RATE_LOCK = 'That founding annual rate stays locked for life while membership remains continuously active.';
-// Practice under the Founder plan. The public site prints this sentence alone
-// while founding lasts (owner, 2026-11-16: the $99 Founder plan is the only
+// Practice under the Founding Credential. The public site prints this sentence alone
+// while founding lasts (owner, 2026-11-16: the $99 Founding Credential is the only
 // plan the site names); the app and the Terms add the later members' trial.
 export const FOUNDING_PRACTICE = 'Founding Credential members have Practice included for as long as their membership stays active.';
 
@@ -92,7 +92,7 @@ export function publicLaunchPresentation(mode = PUBLIC_LAUNCH_MODE) {
       : 'Planned early-bird Credential is $149/year; planned standard Credential is $199/year. These are launch prices, not claims about a previous selling price.',
     earlyBirdRateLock: 'The early bird annual rate also stays the same while membership remains active.',
     signupHeading: 'Sign up today',
-    publicRateHeadline: 'Founder plan: $99/year while spots last',
+    publicRateHeadline: 'Founding Credential: $99/year while spots last',
     publicPrice: '$99',
     publicPriceLabel: ' / year, founding rate while Founder spots last',
     // The $245 package as sold once a buyer's offer is no longer founding.

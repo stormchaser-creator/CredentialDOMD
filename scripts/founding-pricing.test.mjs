@@ -82,7 +82,7 @@ try {
         checkout: () => { throw Error('Must not call checkout'); } };
       const html = renderToStaticMarkup(React.createElement(PricingModal, { open: true, onClose() {} }));
       assert.match(html, /\$99/);
-      // While the offer is founding, no later price is shown beside the $99 Founder plan.
+      // While the offer is founding, no later price is shown beside the $99 Founding Credential.
       assert.doesNotMatch(html, /\$\s?(?:149|199|245)\b/);
       assert.ok((html.match(/\/year/g) || []).length >= 2);
       assert.match(html, /planned annual prices/);

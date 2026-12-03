@@ -1,0 +1,26 @@
+{
+  "reason": "Snooze deadline and intake classification (2026-12-03), reviewed case by case against the output at ed8e3cf4. alerts:MD and alerts:DO: generateAlerts also returns deadlineDays (20 here), the whole days to the nearest deadline still ahead, so no snooze runs past it; with deadlineDays removed each output equals its previous one. scanner:MD and scanner:DO: four prompt lines only. A certificate of attendance or participation from a medical or scientific conference is cme, never license; without a credit statement it is category Other at 0 hours and never invented credit; Other is listed among the allowed categories for that case only; vendor, device and procedure training certificates without credit stay license / Certification. Nothing else moves.",
+  "entries": [
+    {
+      "key": "alerts:MD",
+      "originalHash": "1aeaf7639338056573246b4d5ae7cbbb5830779b1cffb02a6d12682a035fd351",
+      "reviewedHash": "01b17ee514c8f0044d58b2e50a46edb4d1e4988ea5f1d467f1961f13b08469be"
+    },
+    {
+      "key": "scanner:MD",
+      "originalHash": "1e36057e3987431b478237117cf1a21fa213cdb6c10d2a8ef834728903d00e8f",
+      "reviewedHash": "706bbadcb64211c5f913d2907254351db325723cf200273abe865220c8604850"
+    },
+    {
+      "key": "alerts:DO",
+      "originalHash": "3b668690e3004ea7685b9cf3f6780fd90b06c6bbd00ec4bb992f8b63a7cbb7c6",
+      "previousReviewedHash": "e37a96bc3ff8db2583ef361fd0e843f10a752e50d17b1a694463d43e18269a03",
+      "reviewedHash": "e71bf581d06845322d9692152a9452e321ee85c6c7f887f497cad4ab93b94f95"
+    },
+    {
+      "key": "scanner:DO",
+      "originalHash": "951284c8375a1ada5ec0961527dc091d9f2fda0fffbadec96166865ab93df053",
+      "reviewedHash": "4bf815b24b6453fc4a4082389aded940a32424d14a769294744437422f737cf2"
+    }
+  ]
+}

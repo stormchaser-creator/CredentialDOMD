@@ -226,22 +226,22 @@ test('visitor: state guides, guide email, invalid and rate-limited requests', {
   }, { soft: true });
 
   let lead;
-  await qa.feature('PUBLIC-002', 'Hero guide form: a valid address records the request and the guide email arrives once', async () => {
+  await qa.feature('PUBLIC-002', 'Guide form under the facts: a valid address records the request and the guide email arrives once', async () => {
     await page.goto(`${site.origin}/states/texas`, { waitUntil: 'load' });
-    const form = page.locator('form.guide-form[data-placement="hero"]');
+    const form = page.locator('form.guide-form[data-placement="inline"]');
     // A real visitor reads first; a submit within 4 s is flagged "fast-submit".
     await sleep(4500);
     await form.locator('input[type="email"]').fill(email);
     const relayBefore = site.relayLog.length;
     await form.getByRole('button', { name: 'Email me the guide' }).click();
-    const msg = page.locator('.guide-capture--hero .guide-msg');
+    const msg = page.locator('#guide-email .guide-msg');
     await expect(msg).toHaveText(/on its way/, { timeout: 20000 }).catch(() => {});
     await qa.shot('guide requested');
     qa.check('the page confirms the guide is on its way (no waitlist promise)', /The guide is on its way/.test(await msg.innerText()) && !/waitlist/.test(await msg.innerText()), await msg.innerText());
     const relays = site.relayLog.slice(relayBefore).map((r) => `${r.path} ${r.status}`);
     qa.check('the first-party relay took the guide request, and no attempt trace (retired with the waitlist)', relays.some((r) => r.startsWith('/api/guide-request 2')) && !relays.some((r) => r.startsWith('/api/waitlist')), relays);
     lead = await waitFor('the lead row', async () => row(`select id, email, source, note, waitlist, guide_sent_at from public.early_access_leads where email = '${email}'`), { timeoutMs: 15000 }).catch(() => null);
-    qa.check('early_access_leads row: source /states/texas, note "guide-email TX hero", waitlist false (guide only)', lead?.source === '/states/texas' && lead?.note === 'guide-email TX hero' && lead?.waitlist === false, lead);
+    qa.check('early_access_leads row: source /states/texas, note "guide-email TX inline", waitlist false (guide only)', lead?.source === '/states/texas' && lead?.note === 'guide-email TX inline' && lead?.waitlist === false, lead);
     // The send-guide-sweep cron job (every 10 minutes in production) is inactive in the lab: run its dispatch as the job would.
     labExec('select public.dispatch_guide_emails()');
     const mail = await waitFor('the guide email', async () => (await emails({ to: email }))[0] || null, { timeoutMs: 120000, intervalMs: 2000 }).catch(() => null);
@@ -258,7 +258,7 @@ test('visitor: state guides, guide email, invalid and rate-limited requests', {
   await qa.feature('PUBLIC-002', 'An invalid address is refused inline; repeated submissions hit the rate limit with a 429 and an intact page', async () => {
     await page.goto(`${site.origin}/states/texas`, { waitUntil: 'load' });
     await sleep(4500);
-    const form = page.locator('form.guide-form[data-placement="hero"]');
+    const form = page.locator('form.guide-form[data-placement="inline"]');
     const relayBefore = site.relayLog.length;
     await form.locator('input[type="email"]').fill('not-an-address');
     await form.getByRole('button', { name: 'Email me the guide' }).click();
@@ -278,7 +278,7 @@ test('visitor: state guides, guide email, invalid and rate-limited requests', {
       if (answer?.status === 429) limited = answer;
       await sleep(400);
     }
-    const msg = await page.locator('.guide-capture--hero .guide-msg').innerText();
+    const msg = await page.locator('#guide-email .guide-msg').innerText();
     await qa.shot('guide rate limited');
     qa.check('repeated requests are answered 429 by the relay', !!limited, answers.join(', '));
     qa.check('the page says to try again later and keeps working (no broken page)', /Busy right now/.test(msg) && await form.getByRole('button', { name: 'Email me the guide' }).isEnabled(), msg);

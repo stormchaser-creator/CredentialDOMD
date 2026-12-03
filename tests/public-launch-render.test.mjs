@@ -68,7 +68,7 @@ test('paid locums exposes static navigation and cannot submit a disguised waitli
   assert.match(output, /less polished/);
   assert.match(output, /support tickets/);
   assert.match(output, /locked for life while membership remains continuously active/);
-  assert.doesNotMatch(output, /\$\s?(?:149|199|245)\b|early bird|Credential \+ Practice is/i, 'the Founder plan is the only plan printed');
+  assert.doesNotMatch(output, /\$\s?(?:149|199|245)\b|early bird|Credential \+ Practice is/i, 'the Founding Credential is the only plan printed');
   assert.doesNotMatch(output, /no founding (?:or early.bird )?discount/);
   assert.match(output, /earlier free-beta wording/);
   assert.match(output, /30 days free with no card/);
@@ -99,10 +99,10 @@ test('paid home exposes static signup links, keeps sign-in, and submits no form'
   assert.deepEqual(scripts(output), scripts(source));
 });
 
-test('home shows the Founder plan before sign-in, with its signup link right under the offer', async () => {
+test('home shows the Founding Credential before sign-in, with its signup link right under the offer', async () => {
   const output = renderPublicLaunch(await read('landing/index.html'), 'home');
   const hero = output.slice(output.indexOf('<section class="hero"'), output.indexOf('<section id="how">'));
-  assert.match(hero, /<div class="offer" data-founder-only>\s*<strong>Founder plan: \$99\/year, everything included<\/strong>/);
+  assert.match(hero, /<div class="offer" data-founder-only>\s*<strong>Founding Credential: \$99\/year, everything included<\/strong>/);
   assert.match(hero, /Your rate stays locked for life while your membership is active/);
   assert.match(hero, /<span class="spots" data-founder-spots>Limited Founder spots at \$99\/year<\/span>/, 'no number is printed');
   const offer = hero.indexOf('data-founder-spots');
@@ -146,10 +146,10 @@ test('home FAQ answers are the same in the page and its structured data', async 
   }
   assert.equal(faq.mainEntity.find(item => item.name === 'Who is CredentialDOMD for?').acceptedAnswer.text, 'DOs, MDs, NPs and PAs. It tracks licenses and certifications for all four.');
   const cost = faq.mainEntity.find(item => item.name === 'How much does it cost?').acceptedAnswer.text;
-  assert.match(cost, /^The Founder plan is \$99 a year while Founder spots last/);
+  assert.match(cost, /^Founding Credential membership is \$99 a year while Founder spots last/);
   assert.match(cost, /Card required at checkout; the app confirms your offer before you pay\.$/);
   const offer = graph.find(item => item['@type'] === 'SoftwareApplication').offers;
-  assert.deepEqual([offer.name, offer.price, offer.priceCurrency], ['Founder plan', '99', 'USD']);
+  assert.deepEqual([offer.name, offer.price, offer.priceCurrency], ['Founding Credential', '99', 'USD']);
   assert.match(visible, /Can my group use it\?Not yet\. Group features are on the roadmap\. Email support@credentialdomd\.com/);
   assert.doesNotMatch(output, /field testing right now|waitlist first, in order|Leave your email above|when your spot is ready|earliest names on the list|practices get priority onboarding/i);
   for (const slot of ['early-release', 'participation', 'promised-beta', 'lifetime-exception', 'practice-trial', 'refund-guarantee']) {
@@ -183,7 +183,7 @@ test('launch render rejects observed stale promises in visible copy and JSON-LD'
   }
 });
 
-test('all 51 guides keep four requested-guide forms and facts while removing waitlist choices', async () => {
+test('all 51 guides keep three requested-guide forms and facts while removing waitlist choices', async () => {
   const files = (await readdir(new URL('../landing/states/', import.meta.url))).filter(file => file.endsWith('.html') && file !== 'index.html');
   assert.equal(files.length, 51);
   let forms = 0;
@@ -191,12 +191,12 @@ test('all 51 guides keep four requested-guide forms and facts while removing wai
     const source = await read(`landing/states/${file}`);
     const output = renderPublicLaunch(source, 'state-guides', paid);
     const count = (output.match(/<form\b[^>]*class="guide-form"/g) || []).length;
-    assert.equal(count, 4, file);
+    assert.equal(count, 3, file);
     forms += count;
-    assert.equal((output.match(/This form requests one guide\./g) || []).length, 4, file);
+    assert.equal((output.match(/This form requests one guide\./g) || []).length, 3, file);
     assert.doesNotMatch(output, /<fieldset\b[^>]*class="guide-choice"/);
     assert.doesNotMatch(output, /<input\b[^>]*name="waitlist"/);
-    assert.equal((output.match(/href="\/signup\/"/g) || []).length, 9, file);
+    assert.equal((output.match(/href="\/signup\/"/g) || []).length, 8, file);
     // The guides carry most of the traffic: each must state the founding offer once,
     // above the guide form, and point locums physicians at the practice tools.
     assert.equal((output.match(/class="guide-offer"/g) || []).length, 1, file);
@@ -210,7 +210,7 @@ test('all 51 guides keep four requested-guide forms and facts while removing wai
     assert.deepEqual(scripts(output), scripts(source), `${file}: preserve search/guide/FAQ behavior`);
     assert.deepEqual(assets(output), assets(source), file);
   }
-  assert.equal(forms, 204);
+  assert.equal(forms, 153);
 });
 
 test('actual guide controller sends guide requests only, in either mode, even with a stale waitlist radio in a cached page', async () => {
@@ -222,7 +222,7 @@ test('actual guide controller sends guide requests only, in either mode, even wi
     const calls = [];
     const callbacks = [];
     const messages = [];
-    const forms = ['hero', 'inline', 'end', 'sticky'].map(placement => {
+    const forms = ['inline', 'end', 'sticky'].map(placement => {
       const message = { textContent: '', style: {} }; messages.push(message);
       const button = { textContent: 'Email me the guide', dataset: {} };
       return {
@@ -250,8 +250,8 @@ test('actual guide controller sends guide requests only, in either mode, even wi
     callbacks.forEach(fn => fn({ preventDefault() {} }));
     await new Promise(resolve => setImmediate(resolve));
     const submissions = calls.filter(call => call.path === '/api/guide-request');
-    assert.equal(submissions.length, 4);
-    assert.equal(calls.length, 4, 'one requested-guide write per form, and no attempt trace');
+    assert.equal(submissions.length, 3);
+    assert.equal(calls.length, 3, 'one requested-guide write per form, and no attempt trace');
     for (const { payload } of submissions) {
       assert.deepEqual(Object.keys(payload).sort(), ['p_email', 'p_note', 'p_source']);
       assert.match(payload.p_note, /guide-email OH/);

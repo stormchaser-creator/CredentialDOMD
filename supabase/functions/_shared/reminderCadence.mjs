@@ -72,6 +72,19 @@ export function utcDaysBetween(from, to) {
   return Math.floor(to / DAY_MS) - Math.floor(from / DAY_MS);
 }
 
+/**
+ * Whether a snooze ending at snoozedUntil reaches past an item in this run's
+ * list (readFingerprint items, exp "YYYY-MM-DD") due today or later: one due
+ * before the UTC day the snooze ends. The app ends a snooze at the start of
+ * the deadline day in the member's time zone, which is never a later UTC day.
+ */
+function snoozeCrossesDeadline(snoozedUntil, current, today) {
+  const until = toMs(snoozedUntil);
+  if (!Number.isFinite(until) || !current?.items) return false;
+  const endDay = new Date(until).toISOString().slice(0, 10);
+  return current.items.some(i => /^\d{4}-\d{2}-\d{2}$/.test(i.exp || '') && i.exp >= today && i.exp < endDay);
+}
+
 /** True while the member's banner snooze (snoozed_until) is in the future. */
 export function reminderSnoozed(snoozedUntil, now = Date.now()) {
   const until = toMs(snoozedUntil);
@@ -231,7 +244,7 @@ function reminderToldSection(stored, sec) {
  * snoozed_until, alerts_fingerprint). fingerprint: this run's reminderFingerprint. freqDays:
  * notifyFreqDays(profile.notify_freq_days). Returns { send, reason }.
  */
-export function reminderEmailDecision(profile, { fingerprint, freqDays, now = Date.now() }) {
+export function reminderEmailDecision(profile, { fingerprint, freqDays, now = Date.now(), today = new Date(now).toISOString().slice(0, 10) }) {
   const last = toMs(profile?.reminder_emailed_at);
   const current = readFingerprint(fingerprint);
   const emailed = readFingerprint(profile?.reminder_email_fingerprint);
@@ -245,7 +258,11 @@ export function reminderEmailDecision(profile, { fingerprint, freqDays, now = Da
   // Under a snooze, with both item lists the items decide; without them only
   // a changed hash can wake it.
   const compare = items ? true : changed;
-  if (reminderSnoozed(profile?.snoozed_until, now)) {
+  // A snooze never runs past a deadline (owner, 2026-12-03; the app caps a
+  // new one at the start of the nearest deadline day, snoozeLimits.js). One
+  // that reaches past an item due between today and its end, as one saved
+  // before the cap could, does not hold.
+  if (reminderSnoozed(profile?.snoozed_until, now) && !snoozeCrossesDeadline(profile?.snoozed_until, current, today)) {
     return Number.isFinite(last) && compare && itemNotYetTold(current, emailed, profile?.alerts_fingerprint)
       ? { send: true, reason: 'list changed' }
       : { send: false, reason: 'snoozed' };

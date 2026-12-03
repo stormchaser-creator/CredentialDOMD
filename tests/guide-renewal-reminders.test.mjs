@@ -146,8 +146,11 @@ test('every state guide carries the reminder form with a separate, unticked prod
     assert.ok(abbr && abbr.length === 2 && abbr[0] === abbr[1], `${f}: the form posts this page's state`);
     assert.ok(GUIDES[/var ABBR = '([A-Z]{2})'/.exec(html)[1]], `${f}: a state the sender knows`);
   }
-  // The existing guide forms are untouched: four per page, as before.
-  assert.equal((template.match(/<form class="guide-form"/g) || []).length, 4);
+  // Three guide forms: the renewal reminder took the hero's place (2026-12-03).
+  assert.equal((template.match(/<form class="guide-form"/g) || []).length, 3);
+  // The reminder is the first ask on the page, under the title and before the facts.
+  assert.ok(template.indexOf('id="renewal-reminder"') < template.indexOf('<!-- QUICK FACTS -->'), 'reminder before the facts');
+  assert.ok(template.indexOf('id="renewal-reminder"') < template.indexOf('class="guide-form"'), 'reminder before any guide form');
   // Public copy rule: no dashes in what the reader sees in this block.
   const block = /<div class="guide-capture" id="renewal-reminder">[\s\S]*?<\/div>/.exec(template)[0].replace(/<[^>]+>/g, ' ').replace(/you@hospital\.org/g, '');
   assert.doesNotMatch(block, /[-–—]/, 'no hyphens or dashes in the reminder copy');

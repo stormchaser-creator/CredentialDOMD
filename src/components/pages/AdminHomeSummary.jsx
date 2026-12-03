@@ -45,7 +45,7 @@ export default function AdminHomeSummary({ T = {}, onNavigate, loadSpots = loadF
   const show = value => value === undefined ? "…" : value === null ? DASH : value.toLocaleString("en-US");
   const count = key => members === undefined ? undefined : members ? members[key] : null;
   const items = [
-    { label: "Founder spots left", value: spots, title: "From the public offer the homepage shows. Only while the Founder plan is open." },
+    { label: "Founder spots left", value: spots, title: "From the public offer the homepage shows. Only while the Founding Credential is open." },
     { label: "Paying members", value: count("paying"), title: "An active paid membership.", tab: "users" },
     { label: "Founding members", value: count("founding"), title: ADMIN_REPORT_FACE.founding, tab: "users" },
     { label: "Free or gifted", value: count("free"), title: "Lifetime access, or beta access that has not ended.", tab: "users" },
@@ -72,7 +72,7 @@ export default function AdminHomeSummary({ T = {}, onNavigate, loadSpots = loadF
     {partial && <p role="status" style={{ fontSize: 12, color: T.textMuted, margin: "8px 0 0" }}>Counted from the first {coverage.loaded.toLocaleString("en-US")} of {coverage.total.toLocaleString("en-US")} account records. Load more on People to see the rest.</p>}
     <details style={{ marginTop: 8, fontSize: 13 }}>
       <summary style={{ cursor: "pointer", fontWeight: 700 }}>Details</summary>
-      <p><strong>Founder spots left.</strong> Read from the same public offer the homepage shows. It exists only while the Founder plan is open for checkout; otherwise this shows {DASH}.</p>
+      <p><strong>Founder spots left.</strong> Read from the same public offer the homepage shows. It exists only while the Founding Credential is open for checkout; otherwise this shows {DASH}.</p>
       <p><strong>Paying, free or gifted, unpaid.</strong> The same groups as People › Accounts: paying is an active paid membership; free or gifted is lifetime access or beta access that has not ended; unpaid signed in with neither. Closed accounts and empty account records are not counted. Your own admin account is counted like any other.</p>
       <p><strong>Founding members.</strong> The same count as People › Accounts: paid founders and pre-launch founders, not deleted. An invitation alone never counts.</p>
       <p>This is a count of accounts, not money. Revenue, refunds and disputes are not shown here.</p>

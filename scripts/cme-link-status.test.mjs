@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { bannerSnoozeHolds } from '../src/utils/snoozeLimits.js';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -50,6 +51,7 @@ function runNotificationLifecycle(data, { credentialReminder = false, loaded = t
     buildNotificationMessage: () => ({ shortText: 'Your license renewal is approaching.' }),
     fireBrowserNotification: (...args) => notifications.push(args),
     MS_PER_DAY: 86400000,
+    bannerSnoozeHolds,
     setTimeout: fn => { callbacks.push(fn); return callbacks.length; }, clearTimeout: () => {},
     setInterval: fn => { callbacks.push(fn); return callbacks.length; }, clearInterval: () => {},
     document: { visibilityState: 'visible', addEventListener: (_event, fn) => callbacks.push(fn), removeEventListener: () => {} },

@@ -29,6 +29,8 @@ export const TARGET_DIR = "supabase/functions/_shared/app";
 // The modules the edge functions import directly. Their imports are followed.
 export const ROOTS = Object.freeze([
   "utils/scannerCore.js",
+  // send-reminders applies the app's rule that no snooze runs past a deadline.
+  "utils/snoozeLimits.js",
   "utils/customCategories.js",
   // The support view (memberView.mjs) screens what an administrator may read
   // with the same identifier gate the app writes through.

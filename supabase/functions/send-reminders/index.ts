@@ -42,6 +42,7 @@ import appBoardLinks from "./appBoardLinks.json" with { type: "json" };
 import { renewalLineFor } from "../_shared/reminderRenewalLine.mjs";
 import { remindable, reminderLabel, withCurrentCategoryNames, reminderGreeting, reminderHeadline } from "../_shared/reminderRows.mjs";
 import { reminderRecipientsQuery, reminderLeadDays, notifyFreqDays } from "../_shared/reminderRecipients.mjs";
+import { ackHolds } from "../_shared/app/utils/snoozeLimits.js";
 import { reminderEmailDecision, reminderFingerprint, reminderToldBoard, reminderToldLicensure, reminderToldStill } from "../_shared/reminderCadence.mjs";
 import { readAllPages, groupsOf, readReminderGroup } from "../_shared/reminderReads.mjs";
 import { reminderBoardItems } from "../_shared/reminderBoardSteps.mjs";
@@ -158,7 +159,11 @@ async function handle(req: Request, queueJob: { id: string; lease_token: string 
       const freq = notifyFreqDays(p.notify_freq_days);
       const hi = hiFor(p);
 
-      const acked = read.acked.get(p.id) || new Set();
+      const acked = read.acked.get(p.id) || new Map();
+      // An acknowledgement made before a record expires never holds on that
+      // date or after it (the app's rule, snoozeLimits.js ackHolds).
+      const quiet = (r: any) => (acked.get(r.id) || []).some((a: any) =>
+        ackHolds(a, r.expiration_date, today, a.created_at ? String(a.created_at).slice(0, 10) : null));
 
       const items: ReminderItem[] = [];
       // A failed table read leaves that table's items out of this run's list;
@@ -178,7 +183,7 @@ async function handle(req: Request, queueJob: { id: string; lease_token: string 
           rows = withCurrentCategoryNames(rows, read.categories.get(p.id) || []);
         }
         for (const r of rows) {
-          if (!r.expiration_date || acked.has(r.id)) continue;
+          if (!r.expiration_date || quiet(r)) continue;
           // Historical, superseded, pending-confirmation and date-unknown
           // records never trigger a reminder (ticket 2c819309).
           if (!remindable(r, { table: t.table, today })) continue;
@@ -239,7 +244,7 @@ async function handle(req: Request, queueJob: { id: string; lease_token: string 
       };
       if (!items.length) { await forget(); results.push({ profile: p.id, sent: false, reason: "nothing due" }); continue; }
 
-      const decision = reminderEmailDecision(p, { fingerprint: fp, freqDays: freq });
+      const decision = reminderEmailDecision(p, { fingerprint: fp, freqDays: freq, today });
       if (!decision.send) { await forget(); results.push({ profile: p.id, sent: false, reason: decision.reason }); continue; }
 
       // Stable tie ordering preserves the frozen retry body.

@@ -24,7 +24,7 @@ export function createPublicMembershipOfferHandler({ readOffer, origin = 'https:
         || (offer.bundleAvailable !== undefined && offer.bundleAvailable !== (offer.phase !== 'founding'))) throw Error('Invalid public policy');
       // A count of Founder spots left (cap minus paid Founder members, counted
       // in the database), and nothing else about them: only a whole number
-      // from 1 to 100, only while the Founder plan is open.
+      // from 1 to 100, only while the Founding Credential is open.
       const left = offer.founderSpotsLeft;
       const spots = offer.phase === 'founding' && offer.availability === 'available'
         && Number.isInteger(left) && left >= 1 && left <= 100 ? { founderSpotsLeft: left } : {};

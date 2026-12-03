@@ -127,6 +127,7 @@ import { professionMismatches } from "./utils/professionReview";
 import { generateAlerts, activeAckFor } from "./utils/notifications";
 import { credentialRecords, alertRecords, lapsingRecords } from "./utils/alertItems.js";
 import { daysUntilDate, localToday } from "./utils/dateDays.js";
+import { addDays, clampQuietDay, latestQuietDay } from "./utils/snoozeLimits.js";
 import { clearStateBanner, openActionItems } from "./utils/clearState";
 import { selectFavorites } from "./utils/favorites";
 import { accessGateStatus } from "./utils/accessGateStatus.js";
@@ -864,8 +865,8 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
       return d != null && d <= lead;
     });
     // Acknowledged alerts step aside until their snooze date passes
-    const active = inWindow.filter(i => !activeAckFor(data, i.id));
-    const snz = inWindow.filter(i => activeAckFor(data, i.id));
+    const active = inWindow.filter(i => !activeAckFor(data, i.id, i.expirationDate));
+    const snz = inWindow.filter(i => activeAckFor(data, i.id, i.expirationDate));
     const exp = active.filter(i => daysOf(i) < 0);
     const sn = active.filter(i => daysOf(i) >= 0);
     const urg = [...exp, ...sn].sort((a, b) => new Date(a.expirationDate) - new Date(b.expirationDate));
@@ -885,13 +886,19 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
   const [showSnoozed, setShowSnoozed] = useState(false);
   const openAck = useCallback((item) => {
     setAckItem(item); setAckNote("");
-    // Default to "2 weeks" so the modal's Acknowledge button works right away —
-    // it's disabled until a quiet-until date is picked, and leaving it blank
-    // read as the button silently doing nothing.
-    setAckUntil(localToday(new Date(Date.now() + 14 * MS_PER_DAY)));
+    // A date is picked by default so the modal's Acknowledge button works
+    // right away (it's disabled until one is). "2 weeks" when that ends before
+    // the item expires, otherwise 1 day: a default once silenced a travel
+    // document expiring in 2 days for 2 weeks (src/utils/snoozeLimits.js).
+    const today = localToday();
+    const latest = latestQuietDay(item.expirationDate, today);
+    const twoWeeks = addDays(today, 14);
+    setAckUntil(!latest || twoWeeks <= latest ? twoWeeks : (addDays(today, 1) <= latest ? addDays(today, 1) : latest));
   }, []);
-  const saveAck = useCallback((untilDate) => {
-    if (!ackItem || !untilDate) return;
+  const saveAck = useCallback((picked) => {
+    if (!ackItem || !picked) return;
+    // A typed date past the expiration is pulled back to the day before it.
+    const untilDate = clampQuietDay(picked, ackItem.expirationDate, localToday());
     addItem("alertAcks", {
       id: generateId(), itemId: ackItem.id, until: untilDate,
       note: ackNote.trim(), createdAt: new Date().toISOString(),
@@ -1622,7 +1629,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
           {"🔕"} {snoozed.length} acknowledged {showSnoozed ? "▴" : "▾"}
         </button>
         {showSnoozed && snoozed.map(item => {
-          const ack = activeAckFor(data, item.id);
+          const ack = activeAckFor(data, item.id, item.expirationDate);
           return (
             <div key={item.id} style={{
               display: "flex", alignItems: "center", gap: 10, padding: "9px 12px",
@@ -1633,7 +1640,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
                   {describeItem(item, data.settings.name)}
                 </div>
                 <div style={{ fontSize: 11.5, color: T.textDim }}>
-                  Exp {formatDate(item.expirationDate)} · quiet until {formatDate(ack?.until)}{ack?.note ? ` · ${ack.note}` : ""}
+                  Exp {formatDate(item.expirationDate)} · quiet until {formatDate(ack ? clampQuietDay(ack.until, item.expirationDate, localToday()) : null)}{ack?.note ? ` · ${ack.note}` : ""}
                 </div>
               </div>
               <button onClick={() => ack && deleteItem("alertAcks", ack.id)} style={{
@@ -1926,20 +1933,27 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
         <Modal open={!!ackItem} onClose={() => setAckItem(null)} title="Acknowledge this alert">
           {ackItem && (() => {
             const exp = ackItem.expirationDate;
-            const fmtISO = (d) => d.toISOString().slice(0, 10);
-            const plus = (days) => fmtISO(new Date(Date.now() + days * MS_PER_DAY));
-            const before30 = exp ? fmtISO(new Date(new Date(exp + "T12:00").getTime() - 30 * MS_PER_DAY)) : null;
-            const today = fmtISO(new Date());
+            // Local calendar days, as activeAckFor compares them.
+            const today = localToday();
+            const plus = (days) => addDays(today, days);
+            // Never quiet past the expiration (snoozeLimits.js): the last
+            // allowed day is the day before it; an expired item has no limit.
+            const latest = latestQuietDay(exp, today);
+            const before30 = exp ? addDays(exp, -30) : null;
             const chips = [
+              { l: "1 day", v: plus(1) },
+              { l: "3 days", v: plus(3) },
+              { l: "1 week", v: plus(7) },
               { l: "2 weeks", v: plus(14) },
               { l: "1 month", v: plus(30) },
               ...(before30 && before30 > today ? [{ l: "Until 30 days before it expires", v: before30 }] : []),
-            ];
+            ].filter(c => !latest || c.v <= latest);
+            if (latest && latest >= today && !chips.some(c => c.v === latest)) chips.push({ l: latest === today ? "For the rest of today" : "Until the day before it expires", v: latest });
             return (
               <>
                 <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 2 }}>{describeItem(ackItem, data.settings.name)}</div>
                 <div style={{ fontSize: 12.5, color: T.textMuted, marginBottom: 12 }}>
-                  Expires {formatDate(exp)}. Nothing to do right now? Silence this alert and the app will raise it again when the date you pick arrives.
+                  Expires {formatDate(exp)}. Nothing to do right now? Silence this alert and the app will raise it again when the date you pick arrives{latest ? ", and no later than the day it expires" : ""}.
                 </div>
                 <div id="ack-until-label" style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Quiet until</div>
                 <div role="group" aria-labelledby="ack-until-label" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
@@ -1951,7 +1965,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
                       color: ackUntil === c.v ? "#fff" : T.textMuted,
                     }}>{c.l}</button>
                   ))}
-                  <input type="date" aria-labelledby="ack-until-label" value={ackUntil} min={today} onChange={e => setAckUntil(e.target.value)}
+                  <input type="date" aria-labelledby="ack-until-label" value={ackUntil} min={today} max={latest || undefined} onChange={e => setAckUntil(e.target.value)}
                     style={{ padding: "8px 10px", borderRadius: 10, border: `1px solid ${T.border}`, backgroundColor: T.input, color: T.text, fontSize: 13 }} />
                 </div>
                 <div id="ack-note-label" style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Why (optional, shown with the acknowledged alert)</div>
@@ -2354,7 +2368,14 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
     // state that is due never reaches `urgent`, so the old gate said All
     // Clear beside a ring asking for action. Snoozed items do not block it.
     const openAction = openActionItems(standing.needsAction, snoozed);
-    const clearState = clearStateBanner(snoozed, id => activeAckFor(data, id)?.until, formatDate, { openAction });
+    // The day each comes back: its own date, or the day before it expires
+    // when that is sooner (snoozeLimits.js).
+    const quietUntil = (id) => {
+      const item = snoozed.find(i => i.id === id);
+      const ack = activeAckFor(data, id, item?.expirationDate);
+      return ack ? clampQuietDay(ack.until, item?.expirationDate, localToday()) : undefined;
+    };
+    const clearState = clearStateBanner(snoozed, quietUntil, formatDate, { openAction });
     const allClear = allCreds.length > 0 && urgent.length === 0 && clearState && (
       <div style={{
         textAlign: "center", padding: "24px 16px", backgroundColor: T.successDim,

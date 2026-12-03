@@ -35,3 +35,10 @@ export const MEMBERSHIP_COPY = Object.freeze({
   // A paid membership whose renewal card was declined (past_due, unpaid).
   renewalPaymentFailed: "Your renewal payment did not go through. Update your card to restore editing. Your saved records stay available to read and export.",
 });
+
+// The line under the price on the sign-up page: what membership does for a
+// renewal. Every clause is a shipped feature: the record sections, CME checked
+// against the member's state rules (51 states, MD/DO, PA and NP), and the
+// reminder email before a dated record expires (send-reminders). A CME
+// shortfall is shown in the app, not emailed, so the line does not claim it.
+export const SIGNUP_VALUE_LINE = "Keeps your licenses, DEA, board certification and CME in one place, checks your CME against your state's rules, and emails you before a license, registration or certification expires.";

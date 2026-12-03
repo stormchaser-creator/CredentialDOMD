@@ -101,7 +101,9 @@ test('under a snooze only an item the member has not been told about is sent', a
   const A = { id: 'lic-a', exp: '2026-09-05', table: 'licenses' };
   const B = { id: 'lic-b', exp: '2026-11-09', table: 'licenses' };
   const snoozed = { reminder_email_fingerprint: await reminderFingerprint([A, B]), reminder_emailed_at: '2026-09-30T13:00:05Z',
-    snoozed_until: '2026-10-30T13:00:00Z', alerts_fingerprint: null };
+    // Ends before C (10-12) is due: a snooze never runs past a deadline
+    // (tests/snooze-deadline-1203.test.mjs), so the app caps it there.
+    snoozed_until: '2026-10-10T13:00:00Z', alerts_fingerprint: null };
   const decide = async (items, extra = {}) => reminderEmailDecision({ ...snoozed, ...extra }, { fingerprint: await reminderFingerprint(items), freqDays: 30, now });
 
   assert.deepEqual(await decide([B]), { send: false, reason: 'snoozed' }, 'A aged out of the 30 day window: nothing new');
@@ -134,7 +136,8 @@ test('an item told in the last email, acknowledged and lapsed under a snooze, is
   const D = { id: 'dea-d', exp: '2026-11-22', table: 'licenses' };
   const emailed = await reminderFingerprint([L, D]);
   const row = { reminder_email_fingerprint: emailed, reminder_emailed_at: '2026-11-02T13:00:05Z',
-    snoozed_until: '2026-12-02T14:00:00Z', alerts_fingerprint: 'soon:licenses:2027-01-21' };
+    // The app ends the snooze at the start of D's expiration day (snoozeLimits.js).
+    snoozed_until: '2026-11-22T08:00:00Z', alerts_fingerprint: 'soon:licenses:2027-01-21' };
   // One run as send-reminders makes it: decide, and narrow when nothing goes.
   const run = async (day, items) => {
     const fingerprint = await reminderFingerprint(items);
@@ -263,7 +266,7 @@ test('send-reminders reads and writes only its own columns', () => {
   for (const c of ['alerts_fingerprint', 'last_notified']) {
     assert.doesNotMatch(fn.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), new RegExp(`\\b${c}\\b`), `send-reminders code never names ${c}`);
   }
-  assert.match(fn, /reminderEmailDecision\(p, \{ fingerprint: fp, freqDays: freq \}\)/);
+  assert.match(fn, /reminderEmailDecision\(p, \{ fingerprint: fp, freqDays: freq, today \}\)/);
   assert.equal(PROFILE_TOMBSTONE_PATCH.reminder_email_fingerprint, null, 'account deletion clears the server fingerprint');
   assert.equal(PROFILE_TOMBSTONE_PATCH.reminder_emailed_at, null, 'and the send stamp');
   const sync = read('src/lib/supabase.js');
@@ -452,13 +455,14 @@ test('send-reminders under node: snooze, the app\'s columns and the daily cadenc
     sent.length = 0;
     const lic = { id: 'lic-snooze', user_id: uid(5), type: 'State Medical License', state: 'ZZ', expiration_date: '2027-01-21' };
     const dea = { id: 'dea-snooze', user_id: uid(5), type: 'DEA Registration', state: 'ZZ', expiration_date: '2026-11-22' };
-    const p = profile(5, { notify_freq_days: 30, snoozed_until: '2026-12-02T13:00:00.000Z',
+    // The app ends the snooze at the start of the DEA's expiration day (snoozeLimits.js).
+    const p = profile(5, { notify_freq_days: 30, snoozed_until: '2026-11-22T08:00:00.000Z',
       reminder_email_fingerprint: await reminderFingerprint([{ id: lic.id, exp: lic.expiration_date }]), reminder_emailed_at: '2026-11-02T13:00:05.000Z' });
     const tables = { profiles: [p], licenses: [lic, dea], alert_acks: [{ id: 'ack-5', user_id: uid(5), item_id: dea.id, until: '2026-11-15' }], notification_log: [] };
     const held = await runAt('2026-11-15T13:00:03.000Z', tables);
     assert.deepEqual(held.byProfile[uid(5)], { profile: uid(5), sent: false, reason: 'snoozed' }, 'the acknowledgement still holds: the snoozed list is unchanged');
     const due = await runAt('2026-11-16T13:00:03.000Z', tables);
-    assert.equal(due.byProfile[uid(5)].sent, true, 'six days before the DEA lapses, under a snooze to Dec 2');
+    assert.equal(due.byProfile[uid(5)].sent, true, 'six days before the DEA lapses, under a snooze to the morning it expires');
     assert.equal(due.byProfile[uid(5)].reason, 'list changed');
     assert.match(sent[0].text, /Nov 22, 2026 \(in 6 days\)/);
     const after = await runAt('2026-11-17T13:00:03.000Z', tables);
@@ -474,7 +478,7 @@ test('send-reminders under node: snooze, the app\'s columns and the daily cadenc
     const lic = { id: 'lic-told', user_id: uid(8), type: 'State Medical License', state: 'ZZ', expiration_date: '2027-01-21' };
     const dea = { id: 'dea-told', user_id: uid(8), type: 'DEA Registration', state: 'ZZ', expiration_date: '2026-11-22' };
     const emailed = await reminderFingerprint([{ id: lic.id, exp: lic.expiration_date, table: 'licenses' }, { id: dea.id, exp: dea.expiration_date, table: 'licenses' }]);
-    const p = profile(8, { notify_freq_days: 30, snoozed_until: '2026-12-02T14:00:00.000Z', alerts_fingerprint: 'soon:licenses:2027-01-21',
+    const p = profile(8, { notify_freq_days: 30, snoozed_until: '2026-11-22T08:00:00.000Z', alerts_fingerprint: 'soon:licenses:2027-01-21',
       reminder_email_fingerprint: emailed, reminder_emailed_at: '2026-11-02T13:00:05.000Z' });
     const tables = { profiles: [p], licenses: [lic, dea], alert_acks: [{ id: 'ack-8', user_id: uid(8), item_id: dea.id, until: '2026-11-15' }], notification_log: [] };
     const held = await runAt('2026-11-03T13:00:03.000Z', tables);
@@ -487,7 +491,7 @@ test('send-reminders under node: snooze, the app\'s columns and the daily cadenc
     const again = await runAt('2026-11-04T13:00:03.000Z', tables);
     assert.equal(again.log.filter(l => l.op === 'update').length, 0, 'nothing to narrow the next day');
     const due = await runAt('2026-11-16T13:00:03.000Z', tables);
-    assert.equal(due.byProfile[uid(8)].sent, true, 'six days before the DEA lapses, under a snooze to Dec 2');
+    assert.equal(due.byProfile[uid(8)].sent, true, 'six days before the DEA lapses, under a snooze to the morning it expires');
     assert.match(sent[0].text, /Nov 22, 2026 \(in 6 days\)/);
     assert.equal(tables.profiles[0].reminder_email_fingerprint, emailed, 'the send stores the whole list');
     const after = await runAt('2026-11-17T13:00:03.000Z', tables);
@@ -578,7 +582,8 @@ test('send-reminders under node: snooze, the app\'s columns and the daily cadenc
     const y = { id: 'lic-added', user_id: uid(7), type: 'State Medical License', state: 'ZZ', expiration_date: '2026-10-26' };
     const p = profile(7, { notify_freq_days: 30, reminder_emailed_at: '2026-09-29T13:00:05.000Z',
       reminder_email_fingerprint: await reminderFingerprint([{ id: x.id, exp: x.expiration_date, table: 'licenses' }]),
-      snoozed_until: '2026-11-05T08:00:00.000Z', alerts_fingerprint: 'soon:licenses:2026-10-26|soon:licenses:2026-12-20', last_notified: null });
+      // Ends the morning y is due (the app caps a snooze there, snoozeLimits.js).
+      snoozed_until: '2026-10-26T07:00:00.000Z', alerts_fingerprint: 'soon:licenses:2026-10-26|soon:licenses:2026-12-20', last_notified: null });
     const tables = { profiles: [p], licenses: [x, y], alert_acks: [], notification_log: [] };
     const same = await runAt('2026-10-06T13:00:03.000Z', tables);
     assert.deepEqual(same.byProfile[uid(7)], { profile: uid(7), sent: false, reason: 'snoozed' });

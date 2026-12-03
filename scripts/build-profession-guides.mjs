@@ -240,7 +240,8 @@ function shell() {
   if (!redirect) throw Error('state template is missing the https redirect');
   // The renewal reminder form and its script, the same ones the physician
   // guides carry (guide_reminder_signup). reminderParts() fits them to a page.
-  const reminderForm = between('<!-- RENEWAL REMINDER', '<!-- GUIDE EMAIL CAPTURE (primary) -->');
+  // The physician template puts it first under the title, before its facts.
+  const reminderForm = between('<!-- RENEWAL REMINDER', '<!-- QUICK FACTS -->');
   const reminderScript = between('<!-- Renewal reminder signup', '<script>\n// FAQ Accordion');
   return { style, nav, footer, beacon, redirect, reminderForm, reminderScript };
 }
@@ -398,7 +399,7 @@ ${profession === 'np' ? '    <p class="hero-subtitle hero-subtitle--detail">A nu
   </div>
 </section>
 
-<!-- QUICK FACTS -->
+${reminder.form}<!-- QUICK FACTS -->
 <section class="container">
   <div class="quick-facts">
     <div class="quick-facts-title">At a glance: ${esc(state.name)} ${esc(P.noun)} renewal</div>
@@ -408,7 +409,6 @@ ${m.glance.map(([k, v]) => `      <div class="fact-item">\n        <span class="
   </div>
 </section>
 
-${reminder.form}
 ${m.sections.join('\n\n')}
 
 ${m.practiceHtml}

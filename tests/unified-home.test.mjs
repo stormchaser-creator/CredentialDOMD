@@ -1,7 +1,7 @@
 // The unified home page (owner approval 2026-11-15), rendered with the
 // production defaults and painted by the real public/membership-offer.js.
 //
-// While Founder spots remain it shows one plan, the $99 Founder plan; every
+// While Founder spots remain it shows one plan, the $99 Founding Credential; every
 // signup link says "Sign up today" (header: "Sign up" and "Log in"); and it
 // never says "Create your account" or names a later price. Once a validated
 // reply says founding is over, the Founder card gives way to that reply's
@@ -79,7 +79,7 @@ const OLD_LABEL = /create (?:your |an )?account|join for \$/i;
 
 function assertFounderState(document, label) {
   const visible = document.visible();
-  assert.match(visible, /Founder plan: \$99\/year, everything included/, label);
+  assert.match(visible, /Founding Credential: \$99\/year, everything included/, label);
   assert.match(visible, /One plan\. Everything included\./, label);
   assert.match(visible, /DOs, MDs, NPs and PAs/, label);
   assert.doesNotMatch(visible, LATER_PRICE, label);
@@ -88,7 +88,7 @@ function assertFounderState(document, label) {
   for (const node of document.querySelectorAll('[data-founder-only]')) assert.equal(node.hidden, false, label);
   for (const node of document.querySelectorAll('[data-after-founders]')) assert.equal(node.hidden, true, label);
   const offer = graph(document).find(item => item['@type'] === 'SoftwareApplication').offers;
-  assert.deepEqual([offer.name, offer.price], ['Founder plan', '99'], label);
+  assert.deepEqual([offer.name, offer.price], ['Founding Credential', '99'], label);
   assert.doesNotMatch(JSON.stringify(document.structured()), LATER_PRICE, label);
 }
 
@@ -101,7 +101,7 @@ function assertSignupLinks(document, label) {
   assert.ok(document.links('Log in').length >= 3, label);
 }
 
-test('as printed, and with a founding reply, the page is the Founder plan with "Sign up today"', async () => {
+test('as printed, and with a founding reply, the page is the Founding Credential with "Sign up today"', async () => {
   const printed = await page();
   assertFounderState(printed, 'printed');
   assertSignupLinks(printed, 'printed');
@@ -137,13 +137,13 @@ test('the founder count appears only as a whole number from 1 to 100 that the se
   assert.deepEqual(spots(document), [STATIC_SPOTS, STATIC_SPOTS]);
 });
 
-test('paused and temporarily full keep the Founder plan and say so in sign up wording', async () => {
+test('paused and temporarily full keep the Founding Credential and say so in sign up wording', async () => {
   const document = await page();
   const status = () => document.querySelectorAll('[data-home-status]').map(n => n.textContent);
   assert.deepEqual(status(), ['Your offer is confirmed before payment. Your account opens when payment completes, with our 100% money back guarantee.']);
   const answer = { current: reply('founding', { availability: 'temporarily_full' }) };
   const refresh = await paint(document, answer);
-  assert.deepEqual(status(), ['Founder plan checkout is temporarily unavailable. Signing up does not reserve a place.']);
+  assert.deepEqual(status(), ['Founding Credential checkout is temporarily unavailable. Signing up does not reserve a place.']);
   assertFounderState(document, 'temporarily full');
   answer.current = reply('founding', { availability: 'paused', checkoutEnabled: false }); await refresh();
   assert.deepEqual(status(), ['Paid checkout is paused, so no payment is taken now. If you sign up today, your account opens when checkout reopens and your payment completes.']);
@@ -165,7 +165,7 @@ test('once a validated reply says founding is over, the page shows that plan and
     assert.ok(visible.includes('The Founder spots are taken.'), phase);
     assert.ok(visible.includes(offerPresentation(reply(phase)).rateNote), phase);
     assert.ok(visible.includes('Credential + Practice is $245/year total at first purchase, with no early bird discount.'), phase);
-    assert.doesNotMatch(visible, /Founder plan|One plan\. Everything included|Limited Founder spots|keep this price for life/, phase);
+    assert.doesNotMatch(visible, /Founding Credential: \$99|The Founding Credential is \$99|One plan\. Everything included|Limited Founder spots|keep this price for life/, phase);
     // The only $99 left is the earlier free-beta promise, which those members keep.
     const still99 = visible.split(/(?<=[.!?])\s+/).filter(x => /\$99/.test(x) && !/opt in to \$99\/year Credential during the beta/.test(x));
     assert.deepEqual(still99, [], phase);
@@ -177,8 +177,8 @@ test('once a validated reply says founding is over, the page shows that plan and
     assert.deepEqual([offer.name, offer.price, offer.priceCurrency], [`${name} Credential`, String(CENTS[phase] / 100), 'USD'], phase);
     const cost = graph(document).find(item => item['@type'] === 'FAQPage').mainEntity.find(item => item.name === 'How much does it cost?').acceptedAnswer.text;
     assert.equal(cost, `${offerPresentation(reply(phase)).rateNote} Card required at checkout.`, phase);
-    assert.doesNotMatch(JSON.stringify(graph(document).filter(item => ['SoftwareApplication', 'FAQPage'].includes(item['@type']))), /\$99|"99"|Founder plan|first 100/, phase);
-    // A network failure must not turn an observed later phase back into the $99 Founder plan.
+    assert.doesNotMatch(JSON.stringify(graph(document).filter(item => ['SoftwareApplication', 'FAQPage'].includes(item['@type']))), /\$99|"99"|Founding Credential|first 100/, phase);
+    // A network failure must not turn an observed later phase back into the $99 Founding Credential.
     answer.current = Error('offline'); await refresh();
     assert.ok(document.visible().includes(`${name} Credential: ${price}/year`), `${phase}: kept while unconfirmed`);
     for (const node of document.querySelectorAll('[data-founder-only]')) assert.equal(node.hidden, true, `${phase} offline`);
@@ -208,7 +208,7 @@ test('the home view of an offer never carries the app button\'s label or a price
       else assert.equal(home.price, `$${CENTS[phase] / 100}`);
     }
   }
-  const original = JSON.stringify({ '@graph': [{ '@type': 'SoftwareApplication', offers: { '@type': 'Offer', name: 'Founder plan', price: '99' } }] });
+  const original = JSON.stringify({ '@graph': [{ '@type': 'SoftwareApplication', offers: { '@type': 'Offer', name: 'Founding Credential', price: '99' } }] });
   assert.equal(homeStructuredData(original, offerPresentation(reply('founding'))), original);
   assert.equal(homeStructuredData('not json', offerPresentation(reply('earlybird'))), 'not json');
   // A page without the unified home's graph (every other page) is left alone.

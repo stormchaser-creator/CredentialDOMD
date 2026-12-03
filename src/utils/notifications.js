@@ -11,13 +11,20 @@ import { certificationCards } from "./certCompliance.js";
 import { boardComplianceFor } from "./boardCompliance.js";
 import { boardTaskAlerts } from "./boardTasks.js";
 import { licensureDeadlineAlerts } from "./stateDuties.js";
+import { ackHolds } from "./snoozeLimits.js";
 
 /** The active acknowledgment for an item, if its snooze date hasn't passed.
  *  An acknowledged alert stays quiet until then — "seen it, nothing to do
- *  yet" is a real state (e.g. waiting on the board to extend privileges). */
-export function activeAckFor(data, itemId) {
+ *  yet" is a real state (e.g. waiting on the board to extend privileges).
+ *  With the item's expiration date (`deadline`), one made before it never
+ *  holds on that date or after it (src/utils/snoozeLimits.js ackHolds). */
+export function activeAckFor(data, itemId, deadline = null) {
   const today = localToday();
-  return (data.alertAcks || []).find(a => a.itemId === itemId && a.until && a.until >= today) || null;
+  const madeDay = (a) => {
+    const t = a.createdAt ? new Date(a.createdAt) : null;
+    return t && !Number.isNaN(t.getTime()) ? localToday(t) : null;
+  };
+  return (data.alertAcks || []).find(a => a.itemId === itemId && ackHolds(a, deadline, today, madeDay(a))) || null;
 }
 
 /**
@@ -55,13 +62,13 @@ export function generateAlerts(data) {
   const alertable = allCreds.filter(isAlertable);
   // Local calendar days (src/utils/dateDays.js), not UTC midnight.
   const daysOf = (i) => daysUntilDate(i.expirationDate, now);
-  const expired = alertable.filter(i => i.expirationDate && daysOf(i) < 0 && !activeAckFor(data, i.id));
+  const expired = alertable.filter(i => i.expirationDate && daysOf(i) < 0 && !activeAckFor(data, i.id, i.expirationDate));
   // The exact complement of `expired`. It used to test ceil of a negative
   // fraction, -0, against >= 0, which put the same item in both lists on its
   // expiration day (a bell count of 2 for one DEA).
   const soon = alertable.filter(i => {
     if (!i.expirationDate) return false;
-    if (activeAckFor(data, i.id)) return false;
+    if (activeAckFor(data, i.id, i.expirationDate)) return false;
     const d = daysOf(i);
     return d != null && d >= 0 && d <= lead;
   });
@@ -188,7 +195,13 @@ export function generateAlerts(data) {
   ];
   const fingerprint = fpParts.sort().join("|");
 
-  return { expired, soon, cmeIssues, count, priority, effectiveFreqDays, fingerprint, closestDays };
+  // The nearest deadline still ahead (0 = today) of any alert, credential or
+  // CME, board or licensure step: a banner snooze never runs past it
+  // (src/utils/snoozeLimits.js bannerSnoozeEnd).
+  const ahead = [...soon.map(daysOf), ...cmeIssues.map(ci => ci.daysLeft)].filter(d => Number.isFinite(d) && d >= 0);
+  const deadlineDays = ahead.length ? Math.floor(Math.min(...ahead)) : null;
+
+  return { expired, soon, cmeIssues, count, priority, effectiveFreqDays, fingerprint, closestDays, deadlineDays };
 }
 
 export function buildNotificationMessage(data, alerts) {

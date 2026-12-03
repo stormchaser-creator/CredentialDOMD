@@ -52,7 +52,7 @@ function byUser(rows) {
  *
  * tables: [{ table }]; lo/hi: the widest window (YYYY-MM-DD) any member of the
  * group needs (each member's own lead time is applied by the caller). Returns
- * { acked: Map<user_id, Set<item_id>>, rows: Map<table, Map<user_id, rows[]>>,
+ * { acked: Map<user_id, Map<item_id, [{ until, created_at }]>>, rows: Map<table, Map<user_id, rows[]>>,
  *   categories: Map<user_id, [{ id, name }]>, failed: Set<table>,
  *   categoriesFailed: boolean, acksFailed: boolean }.
  * A table whose read fails is in `failed` and has no rows; the caller treats
@@ -67,14 +67,18 @@ function byUser(rows) {
  */
 export async function readReminderGroup(db, ids, { tables, today, lo, hi }) {
   const acksRead = await readAllPages(() => db.from('alert_acks')
-    .select('id, user_id, item_id, until')
+    .select('id, user_id, item_id, until, created_at')
     .in('user_id', ids)
     .gte('until', today)
     .order('id'));
+  // Each member's acknowledgements by record. Whether one still holds depends
+  // on the record's expiration (snoozeLimits.js ackHolds), so the caller asks.
   const acked = new Map();
   for (const a of acksRead.data || []) {
-    if (!acked.has(a.user_id)) acked.set(a.user_id, new Set());
-    acked.get(a.user_id).add(a.item_id);
+    if (!acked.has(a.user_id)) acked.set(a.user_id, new Map());
+    const byItem = acked.get(a.user_id);
+    if (!byItem.has(a.item_id)) byItem.set(a.item_id, []);
+    byItem.get(a.item_id).push({ until: a.until, created_at: a.created_at });
   }
 
   const rows = new Map();

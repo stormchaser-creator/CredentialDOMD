@@ -5,6 +5,7 @@ import { THEMES } from "../../constants/themes";
 import { AsclepiusIcon } from "../shared/Icons";
 import { SMS_SIGN_IN_ENABLED } from "../../utils/signInMethods";
 import { loadAuthOffer } from "../../utils/authOffer";
+import { SIGNUP_VALUE_LINE } from "../../content/membershipCopy.js";
 import { sendAuthVisit } from "../../utils/visitBeacon";
 import { watchChunkFailures, chunkRecoveryStep, CHUNK_RETRY_DELAY_MS } from "../../utils/chunkRecovery.js";
 import { resolveChunkFailure } from "../../lib/errorReport.js";
@@ -253,6 +254,9 @@ function AuthPage() {
             border: `1px solid ${T.accent}`, backgroundColor: T.card, minHeight: reserved.offer, boxSizing: "border-box",
           }}>
             {offer.action && <p data-auth-offer-action="" style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 800, color: T.text, lineHeight: 1.3 }}>{offer.action}</p>}
+            {/* What the membership does for a renewal, under the price (owner, 2026-12-03:
+                about 19 reached this page from 11-24 to 12-03 and none started). */}
+            {offer.action && <p data-auth-offer-value="" style={{ margin: "0 0 6px", fontSize: 13.5, color: T.text, lineHeight: 1.45 }}>{SIGNUP_VALUE_LINE}</p>}
             <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: T.text, lineHeight: 1.4 }}>{offer.headline}</p>
             {/* The annual amount and that it renews, before an account is made (funnel 2026-10-14). */}
             {offer.renewal && <p data-auth-offer-renewal="" style={{ margin: "4px 0 0", fontSize: 12.5, color: T.text, lineHeight: 1.5 }}>{offer.renewal}</p>}
