@@ -721,7 +721,13 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
           const boardCard = boardComps.length > 0 && (
             <div style={cardStyle(T.border)}>
               <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 2 }}>Board MOC</div>
-              <div style={{ fontSize: 13, color: T.textDim, marginBottom: 12 }}>Continuing certification CME for your board{boardComps.filter(b => !b.followsParent).length > 1 ? "s" : ""}</div>
+              <div style={{ fontSize: 13, color: T.textDim, marginBottom: 4 }}>Continuing certification CME for your board{boardComps.filter(b => !b.followsParent).length > 1 ? "s" : ""}</div>
+              {/* Where the numbers come from (2026-12-03: a member asked the
+                  app to show its source so he could correct it). No board
+                  sends its records to the app. */}
+              <div data-board-source style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.45, marginBottom: 12 }}>
+                Your board does not send its records to CredentialDOMD. Hours count the CME you log here with a date inside the cycle, and each step below shows what you mark. If your board&rsquo;s report shows more, log the missing CME or mark the step done.
+              </div>
               {boardComps.filter(b => !b.followsParent).map(b => (
                 <div key={b.id} style={{ marginBottom: 12 }}>
                   <ComplianceBar label={b.label} earned={b.earned} required={b.required} met={b.met}

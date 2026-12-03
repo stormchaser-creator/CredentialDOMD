@@ -15,7 +15,10 @@ function taskStatusText(t) {
   if (t.status === "not-yet") return t.startsWhy === "newIssue"
     ? `Starts in ${t.startsYear}, after your first full year certified`
     : `Starts in ${t.startsYear}, the year your certificate expires`;
-  if (t.status === "unconfirmed") return `Due ${dayLabel(t.due)}. Done it? Mark it done`;
+  // Past the date with no mark: the app has no record either way, so it says
+  // so rather than reading as outstanding (2026-12-03, a member who had
+  // passed the Longitudinal Assessment read "Due Nov 15" as unpaid).
+  if (t.status === "unconfirmed") return `Not marked done yet (was due ${dayLabel(t.due)})`;
   if (t.status === "upcoming") return `Opens ${dayLabel(t.opens)}, due ${dayLabel(t.due)}`;
   if (!t.due && t.dueRule) return t.dueRule;
   if (!t.due) return `Due in ${t.period}. The board has not posted the date yet`;
@@ -114,6 +117,7 @@ export default function BoardTasks({ board }) {
           {t.detail && <div style={{ fontSize: 11.5, color: T.textDim, marginTop: 2, lineHeight: 1.4 }}>{t.detail}</div>}
           {(t.status === "unconfirmed" || t.askFirst) && (
             <div style={{ ...small, marginTop: 4 }}>
+              CredentialDOMD cannot see your board&rsquo;s records; this step shows only what you mark here. If you have done it, tap Mark done.{" "}
               {info.whereToCheck
                 ? <>Check in the <a href={info.whereToCheck.url} target="_blank" rel="noopener noreferrer" style={link}>{info.whereToCheck.label}</a>.</>
                 : <>Check on the <a href={info.sourceUrl} target="_blank" rel="noopener noreferrer" style={link}>board&rsquo;s page</a>.</>}
@@ -132,7 +136,7 @@ export default function BoardTasks({ board }) {
                     <button style={btn(false)} onClick={() => setMarking(null)}>Cancel</button>
                   </span>
                 : <>
-                    <button style={btn(false)} onClick={() => { setDay(localToday()); setMarking(t.field); }}>Mark done</button>
+                    <button style={btn(t.status === "unconfirmed" || t.askFirst)} onClick={() => { setDay(localToday()); setMarking(t.field); }}>Mark done</button>
                     <button style={btn(false)} onClick={() => save(t, notRequiredMark(localToday()))}>Not required for me this {t.periodWord}</button>
                   </>}
           </div>
