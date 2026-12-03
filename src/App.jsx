@@ -93,7 +93,8 @@ import { installPhoneViewportReset, paintPageBackground } from "./utils/phoneVie
 import { referencesShareTitle, referencesShareText, followUpEmail } from "./utils/shareText";
 import { buildSetup, setupOwns, dateless, setupSurfaceCounts } from "./utils/setupTasks";
 import { historySummary, DEFAULT_LOOKBACK_YEARS, ADDRESS_KIND_OPTIONS, isWorkAddress } from "./utils/addressHistory";
-import { claimBetaAccess, touchLastSeen, supabase, downloadDocumentBlob } from "./lib/supabase";
+import { claimBetaAccess, touchLastSeen, supabase, downloadDocumentBlob, COLLECTION_KEYS } from "./lib/supabase";
+import { hasNoRecords } from "./utils/dataCounts.js";
 import UpdatePrompt from "./components/shared/UpdatePrompt";
 import { SignedIn, SignedOut, useAuth, useUser } from "@clerk/clerk-react";
 import { evaluateOfflineFallback, CLERK_LOAD_TIMEOUT_MS } from "./utils/offlineSession";
@@ -2372,6 +2373,22 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
       </div>
     );
 
+    // A brand new account (no record in any collection) gets one card and one
+    // start: "Which license do you hold?", then the Add License form. Search
+    // and the Setup card (whose first button was "Upload my CV") wait until
+    // something is saved; after the first licence Setup offers the CV.
+    // A forwarded request or intake note is real mail, so it still shows.
+    if (hasNoRecords(data, COLLECTION_KEYS)) {
+      return (
+        <div className="cmd-fade-in" data-home-first-run="">
+          {intakeBanner}
+          {requestBanner}
+          {getStarted}
+          {homeModals}
+        </div>
+      );
+    }
+
     if (isDesktop) {
       const leftStack = (
         <>
@@ -2713,7 +2730,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
           { key: "dea", label: "DEA / CSR", match: i => /dea|controlled substance/i.test(i.type || "") },
           { key: "board", label: "Board Certs", match: i => /board/i.test(i.type || "") },
           { key: "life", label: "Life Support", match: i => /\b(bls|acls|atls|pals|nrp)\b|life support/i.test(i.type || "") },
-        ]} items={data.licenses} {...crud("licenses")} onShare={openShare} emptyIcon={"\ud83e\udea3"} emptyTitle="No licenses" emptySub={data.settings.degreeType === "PA" ? "Add your physician assistant license, DEA, and certifications." : data.settings.degreeType === "NP" ? "Add your APRN and RN licenses, DEA, and certifications." : data.settings.degreeType ? "Add your medical licenses, DEA, and certifications." : "Add your licenses, DEA, and certifications."} fields={licenseFields({ degreeType: data.settings.degreeType, records: data.licenses, physicianName: data.settings.name })} prefillItem={licenseDraft} onPrefillDone={() => setLicenseDraft(null)} renderExtra={item => <><RenewalInfo item={item} /><CsrRuleNote item={item} />{/medical license/i.test(item.type || "") && !isInactive(item) && <StateCsrPrompt state={item.state} />}<RecordQuestions item={item} /></>} />
+        ]} items={data.licenses} {...crud("licenses")} onShare={openShare} emptyIcon={"\ud83e\udea3"} emptyTitle="No licenses" emptySub={data.settings.degreeType === "PA" ? "Add your physician assistant license, DEA, and certifications." : data.settings.degreeType === "NP" ? "Add your APRN and RN licenses, DEA, and certifications." : data.settings.degreeType ? "Add your medical licenses, DEA, and certifications." : "Add your licenses, DEA, and certifications."} fields={licenseFields({ degreeType: data.settings.degreeType, records: data.licenses, physicianName: data.settings.name, firstLicense: (data.licenses || []).length === 0 })} prefillItem={licenseDraft} onPrefillDone={() => setLicenseDraft(null)} renderExtra={item => <><RenewalInfo item={item} /><CsrRuleNote item={item} />{/medical license/i.test(item.type || "") && !isInactive(item) && <StateCsrPrompt state={item.state} />}<RecordQuestions item={item} /></>} />
       </>);
     }
     if (sub === "cme") return <CMESection onShare={openShare} {...crudTarget("cme")} />;
@@ -3395,7 +3412,13 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
               none says "Checking membership"; a build that cannot read the
               answer asks for a reload. */}
           {/* Back from Stripe: the purchase is being confirmed, or nothing was charged. */}
-          <BillingReturnNotice onReviewOffers={() => { setTab("more"); setSubPage("settings"); }} />
+          {/* Back from pay first sign-up with no licence yet: one way
+              forward. With a profession on file it opens Add License; without
+              one, Home's only card asks "Which license do you hold?" first. */}
+          <BillingReturnNotice onReviewOffers={() => { setTab("more"); setSubPage("settings"); }}
+            onAddFirstLicense={(data.licenses || []).length === 0
+              ? () => { if (data.settings?.degreeType) openAddIn("licenses"); else { setTab("home"); setSubPage(null); } }
+              : null} />
           {/* The app opens here: an invoice that went to the share sheet and
               was never answered (iOS dropped the app in Mail) is said here. */}
           {tab === "home" && <UnansweredInvoices onOpen={openUnansweredInvoice} />}

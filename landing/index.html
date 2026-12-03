@@ -204,6 +204,12 @@
 
 <section class="alt" id="pricing"><span id="planned-pricing"></span><span id="early-access"></span><span id="join"></span>
   <div class="wrap">
+    <!-- Back from a canceled sign-up Checkout (cancel_url /?signup=canceled#pricing): say nothing was charged, one way back. No new Checkout is made here. -->
+    <div data-signup-canceled role="status" hidden style="max-width:560px;margin:0 auto 28px;padding:16px 18px;border:1px solid #10b981;border-radius:12px;background:#fff;text-align:center">
+      <p style="margin:0 0 12px"><b>Nothing was charged.</b> Checkout was canceled, so no payment was taken and no account was made.</p>
+      <!-- public-launch:signup-link --><a class="btn" href="/app/">Sign up</a><!-- /public-launch:signup-link -->
+    </div>
+    <script>(function(){try{var q=new URLSearchParams(location.search);if(q.get('signup')!=='canceled')return;var n=document.querySelector('[data-signup-canceled]');if(!n)return;n.hidden=false;if(!location.hash&&n.scrollIntoView)n.scrollIntoView({block:'center'});q.delete('signup');var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}})()</script>
     <div class="sec-head" data-founder-only>
       <h2>One plan. Everything included.</h2>
       <p>Join as one of our founders and keep this price for life.</p>

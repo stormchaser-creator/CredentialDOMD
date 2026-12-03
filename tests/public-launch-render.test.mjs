@@ -85,8 +85,9 @@ test('paid home exposes static signup links, keeps sign-in, and submits no form'
   const output = renderPublicLaunch(source, 'home', paid);
   assert.doesNotMatch(output, /<form\b|type="email"/);
   assert.equal((output.match(/<a\b[^>]*href="\/signup\/"[^>]*>Sign up today<\/a>/g) || []).length, 5);
-  assert.equal((output.match(/<a\b[^>]*href="\/signup\/"[^>]*>Sign up<\/a>/g) || []).length, 2, 'header and footer');
-  assert.equal((output.match(/href="\/signup\/"/g) || []).length, 7, 'nothing else points at signup');
+  // Header, footer, and the hidden "Nothing was charged" note a canceled Checkout reveals.
+  assert.equal((output.match(/<a\b[^>]*href="\/signup\/"[^>]*>Sign up<\/a>/g) || []).length, 3, 'header, footer and canceled note');
+  assert.equal((output.match(/href="\/signup\/"/g) || []).length, 8, 'nothing else points at signup');
   assert.ok((output.match(/<a\b[^>]*href="\/app\/"[^>]*>Log in<\/a>/g) || []).length >= 3, 'existing sign-in remains available');
   assert.doesNotMatch(output, /Create your account|data-membership-action|Join for \$/);
   assert.match(output, /less polished/);

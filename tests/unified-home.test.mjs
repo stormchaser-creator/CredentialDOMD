@@ -94,7 +94,8 @@ function assertFounderState(document, label) {
 
 function assertSignupLinks(document, label) {
   assert.equal(document.links('Sign up today').length, 5, label);
-  assert.equal(document.links('Sign up').length, 2, label);
+  // Header, footer, and the "Nothing was charged" note (hidden until a canceled Checkout returns).
+  assert.equal(document.links('Sign up').length, 3, label);
   // Sign up opens the sign-up-and-pay page (owner, 2026-11-24); Log in the app.
   for (const link of [...document.links('Sign up today'), ...document.links('Sign up')]) assert.equal(link.attrs.href, '/app/?start=signup', label);
   for (const link of document.links('Log in')) assert.equal(link.attrs.href, '/app/', label);
@@ -143,10 +144,12 @@ test('paused and temporarily full keep the Founder plan and say so in sign up wo
   assert.deepEqual(status(), ['Your offer is confirmed before payment. Your account opens when payment completes, with our 100% money back guarantee.']);
   const answer = { current: reply('founding', { availability: 'temporarily_full' }) };
   const refresh = await paint(document, answer);
-  assert.deepEqual(status(), ['Founder plan checkout is temporarily unavailable. Signing up does not reserve a place.']);
+  assert.deepEqual(status(), ['Founder plan checkout is temporarily unavailable. Sign up is not open right now, and creating an account is not offered while it is closed.']);
   assertFounderState(document, 'temporarily full');
   answer.current = reply('founding', { availability: 'paused', checkoutEnabled: false }); await refresh();
-  assert.deepEqual(status(), ['Paid checkout is paused, so no payment is taken now. If you sign up today, your account opens when checkout reopens and your payment completes.']);
+  assert.deepEqual(status(), ['Sign up is not open right now. No payment is taken, and creating an account is not offered while it is closed.']);
+  // No account-first leftovers (audit 2026-11-29): no account is promised for later.
+  assert.doesNotMatch(status().join(' '), /account opens when checkout reopens|does not reserve a place|If you sign up today/);
   assertFounderState(document, 'paused');
   assertSignupLinks(document, 'paused');
 });

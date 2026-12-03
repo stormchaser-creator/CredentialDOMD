@@ -29,9 +29,14 @@ test('follows the live phase rather than a hardcoded price', async () => {
 
 test('when checkout is paused or founding is full it says so in the words the site uses', async () => {
   const paused = await loadAuthOffer({ ...base, fetchImpl: reply({ ...founding, checkoutEnabled: false, availability: 'paused' }) });
-  assert.equal(paused.status, 'Paid checkout is paused, so no payment is taken now. An account you create today opens when checkout reopens and your payment completes.');
+  assert.equal(paused.status, 'Sign up is not open right now. No payment is taken, and creating an account is not offered while it is closed.');
   const full = await loadAuthOffer({ ...base, fetchImpl: reply({ ...founding, availability: 'temporarily_full' }) });
-  assert.equal(full.status, 'Founding checkout is temporarily unavailable. Creating an account does not reserve a place.');
+  assert.equal(full.status, 'Founding checkout is temporarily unavailable. Sign up is not open right now, and creating an account is not offered while it is closed.');
+  // Pay first: neither promises an account for later (audit 2026-11-29).
+  for (const view of [paused, full]) assert.doesNotMatch(view.status, /account you create|creating an account does not reserve|account opens when checkout reopens/i);
+  // Neither has a price line, so the sign-up screen keeps Sign up closed.
+  assert.equal(paused.action, undefined);
+  assert.equal(full.action, undefined);
   // An inconsistent reply (paused but checkout enabled) is refused by the module, so nothing shows.
   assert.equal(await loadAuthOffer({ ...base, fetchImpl: reply({ ...founding, availability: 'paused' }) }), null);
 });

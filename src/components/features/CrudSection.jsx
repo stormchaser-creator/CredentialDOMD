@@ -61,6 +61,17 @@ function isShown(f, form) {
   return typeof f.show === "function" ? !!f.show(form) : true;
 }
 
+// A field marked `more` (the first licence's optional extras,
+// credentialForms.licenseFields) waits behind "More details" on an Add form
+// until that is opened. One that already holds a value (a scan, a dictated
+// draft, a restored draft) is always shown, so nothing filled in is hidden.
+// An edit shows everything. Folded fields are never required.
+const hasValue = (v) => v !== undefined && v !== null && v !== "" && v !== false;
+function foldedFields(shown, form, { editing, moreOpen }) {
+  if (editing || moreOpen) return [];
+  return shown.filter(f => f.more === true && !hasValue(form[f.key]));
+}
+
 // A "choice" field is a select whose stored value differs from what it
 // shows ({ value, label }), e.g. a status stored as "pending_confirmation"
 // or a "Replaced by" picker that stores a record id. Options may depend on
@@ -125,6 +136,8 @@ function CrudSection({ title, sectionKey, items, fields, onAdd, onEdit, onDelete
   const [modalCameraOpen, setModalCameraOpen] = useState(false);
   const [contactMsg, setContactMsg] = useState(null);
   const [contactMsgError, setContactMsgError] = useState(false);
+  // "More details" opened on an Add form that folds its optional fields (the first licence).
+  const [moreOpen, setMoreOpen] = useState(false);
   const uploadRef = useRef(null);
   const modalCameraRef = useRef(null);
   const modalVideoRef = useRef(null);
@@ -133,7 +146,7 @@ function CrudSection({ title, sectionKey, items, fields, onAdd, onEdit, onDelete
   // True while an edit form that a deep link opened is still on screen.
   const arrivedByLink = useRef(false);
 
-  const openAdd = useCallback(() => { setLockWrong(false); setLockMsg(""); setForm({}); setEditItem(null); setAttachedDocs([]); setScanMsg(null); setScanIsError(false); setModalCameraOpen(false); setContactMsg(null); setShowForm(true); }, []);
+  const openAdd = useCallback(() => { setLockWrong(false); setLockMsg(""); setForm({}); setEditItem(null); setAttachedDocs([]); setScanMsg(null); setScanIsError(false); setModalCameraOpen(false); setContactMsg(null); setMoreOpen(false); setShowForm(true); }, []);
   // A legacy app-made board record opens with "does not expire" unticked
   // (lifecycle.boardFormStart): that flag was the app's, never the physician's.
   const openEdit = useCallback((item) => { setLockWrong(false); setLockMsg(""); setForm({ ...boardFormStart(sectionKey, item) }); setEditItem(item); setAttachedDocs([]); setScanMsg(null); setScanIsError(false); setModalCameraOpen(false); setContactMsg(null); setShowForm(true); }, [sectionKey]);
@@ -1044,18 +1057,26 @@ function CrudSection({ title, sectionKey, items, fields, onAdd, onEdit, onDelete
             )}
           </Field>
           );
-          const shown = fields.filter(f => isShown(f, form));
+          const visible = fields.filter(f => isShown(f, form));
+          const folded = foldedFields(visible, form, { editing: !!editItem, moreOpen });
+          const shown = folded.length ? visible.filter(f => !folded.includes(f)) : visible;
+          const moreButton = folded.length > 0 && (
+            <button key="more-details" type="button" data-more-details="" onClick={() => setMoreOpen(true)} style={{
+              display: "block", minHeight: TAP_MIN, padding: "8px 0", margin: "2px 0 10px", border: "none", background: "none",
+              color: T.accent, fontSize: 14, fontWeight: 700, fontFamily: "inherit", cursor: "pointer", textAlign: "left",
+            }}>More details {"›"}</button>
+          );
           // Desk width: dates, state, cost, yes/no sit two across when they
           // are neighbors; everything else keeps the full measure. Same
           // Field, same inputs, same validation as the phone column. The
           // pair wrapper is there at both widths (a plain block on phone),
           // so crossing 1024px with the form open restyles it instead of
           // remounting its inputs: focus and a half-typed date stay put.
-          return formRows(shown).map(row => row.length === 1 ? renderField(row[0]) : (
+          return [...formRows(shown).map(row => row.length === 1 ? renderField(row[0]) : (
             <div key={`pair:${row[0].key}`} style={isDesktop ? { display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 14, alignItems: "start" } : undefined}>
               {row.map(renderField)}
             </div>
-          ));
+          )), moreButton];
         })()}
         {/* Upload / Camera document */}
         <div style={{ marginTop: 14, padding: "14px", borderRadius: 12, border: `1px dashed ${T.border}`, backgroundColor: T.input }}>

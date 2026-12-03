@@ -33,7 +33,11 @@ export const PAY_FIRST_COPY = Object.freeze({
   justPaid: "Just paid? Log in with the email you used at checkout.",
   starting: "Opening secure checkout...",
   settingUp: "Setting up your account...",
+  // This page keeps asking while it stays open, so "keep trying" is true here.
   stillSettingUp: "Still setting up. We'll keep trying. You can log in with the email you used at checkout.",
+  // needs_owner (state "delayed"): nothing retries it but the owner, so no
+  // "keep trying". The account is checked by hand; the email code works once it opens.
+  delayed: "Your account needs a check by our team before it opens. Log in later with the email you used at checkout.",
   logInWithCheckoutEmail: "Log in with the email you used at checkout.",
   alreadyHaveMembership: "You already have a membership. Log in.",
   // The existing "temporarily full" status line (public/membership-offer.js), first sentence.
@@ -45,6 +49,20 @@ export const PAY_FIRST_COPY = Object.freeze({
   termsLink: "Terms",
   termsAfter: " and the renewal terms above.",
   termsNeeded: "Tick the box to agree to the Terms first.",
+});
+
+// The offer box while the live offer (utils/authOffer.js) is loading, slow or
+// unreadable: the site's own static founding text (public/membership-offer.js
+// FALLBACK), so Sign up is never hidden by a network hiccup.
+// public-signup-checkout is the real gate (signup_disabled, founding_full,
+// and the price checked against Stripe), and Checkout shows the amount
+// before anything is paid, so the renewal line names no amount the server
+// might not honor. A live offer replaces it; a paused or full one closes Sign up.
+export const STATIC_SIGNUP_OFFER = Object.freeze({
+  headline: "Founding Credential: $99/year while Founder spots last, Practice included while you are a member",
+  renewal: "Billed once a year while this subscription remains active. Checkout shows the amount before you pay. Cancel before renewal to avoid the next annual charge.",
+  status: "Your offer is confirmed before payment. Your account opens when payment completes, with our 100% money back guarantee.",
+  fallback: true,
 });
 
 /** The Checkout a return names (/app/?signup=cs_...), or null. */
@@ -78,14 +96,15 @@ export function readStartSignup(search) {
 
 /**
  * The address after a pay-first return: the signup parameter becomes
- * billing=complete, so the existing notice confirms the membership
- * (billingReturn.js). Everything else stays.
+ * billing=joined. The account and membership are already settled, so the
+ * notice says so in one line and offers the first license (billingReturn.js).
+ * Everything else stays.
  */
 export function afterSignupReturn({ pathname = "/", search = "", hash = "" } = {}) {
   const params = new URLSearchParams(search);
   params.delete("signup");
   params.delete("start");
-  params.set("billing", "complete");
+  params.set("billing", "joined");
   return `${pathname}?${params.toString()}${hash || ""}`;
 }
 
