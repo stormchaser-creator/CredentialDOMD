@@ -189,8 +189,11 @@ function AuthPage() {
   const shownOffer = offer || (signUpOffered && !signupReturn ? STATIC_SIGNUP_OFFER : null);
   const signInOnly = payFirst;
   // Each step once per page (utils/funnelEvents.js), ID-free.
-  // Shown: only once the Sign up button itself is on screen (the live offer).
-  useEffect(() => { if (signUpPage && signUpOffered) reportFunnelStep("signup_page_shown", { payFirst: true }); }, [signUpPage, signUpOffered]);
+  // Shown: only once the Sign up button itself is on screen and the offer
+  // fetch has settled (live, or failed and the static text stands in), so a
+  // page whose live offer comes back paused is not counted while loading.
+  const offerSettled = offer !== undefined;
+  useEffect(() => { if (signUpPage && signUpOffered && offerSettled) reportFunnelStep("signup_page_shown", { payFirst: true }); }, [signUpPage, signUpOffered, offerSettled]);
   const beginSignup = async () => {
     if (starting) return;
     if (!terms) { reportFunnelStep("signup_tapped_unticked", { payFirst: true }); setPf(previous => ({ ...previous, error: PAY_FIRST_COPY.termsNeeded })); return; }

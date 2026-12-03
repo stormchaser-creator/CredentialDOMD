@@ -126,6 +126,30 @@ test('flag on: a failed, slow or unfinished offer fetch still shows the Terms ti
   for (const text of Object.values(STATIC_SIGNUP_OFFER).filter(v => typeof v === 'string')) assert.doesNotMatch(text, /[-–—]/);
 });
 
+test('merge with main 2026-12-03: sign-up page shown is counted on the static path, not while loading', async () => {
+  // Dev build: reportError logs the funnel step to console.warn instead of sending it.
+  const page = await compile({ VITE_PAY_FIRST_SIGNUP_ENABLED: 'true', DEV: true });
+  const shown = ({ offer, search = '?start=signup' }) => {
+    let i = 0;
+    const values = [{ ready: true, version: 0 }, offer, false, {}, 'setting_up'];
+    const steps = [];
+    const fake = { ...React, useState: () => [values[i++], () => {}], useRef: () => ({ current: null }), useEffect: fn => { try { fn(); } catch { /* other effects */ } } };
+    const mod = { exports: {} };
+    new Function('require', 'module', 'exports', page.text)(name => name === 'react' ? fake : require(name), mod, mod.exports);
+    const saved = { window: globalThis.window, warn: console.warn, fetch: globalThis.fetch };
+    globalThis.window = { location: { hash: '', search, pathname: '/app/' }, innerWidth: 400, addEventListener() {}, removeEventListener() {} };
+    globalThis.fetch = () => new Promise(() => {});
+    console.warn = (tag, payload) => { if (payload?.extra?.step) steps.push(payload.extra.step); };
+    try { renderToStaticMarkup(mod.exports.default.type()); } finally { globalThis.window = saved.window; console.warn = saved.warn; globalThis.fetch = saved.fetch; }
+    return steps.includes('signup_page_shown');
+  };
+  assert.equal(shown({ offer: null }), true, 'offer fetch failed: static offer, Sign up on screen');
+  assert.equal(shown({ offer: OFFER }), true, 'live offer');
+  assert.equal(shown({ offer: undefined }), false, 'still loading');
+  assert.equal(shown({ offer: { headline: 'h', status: 'Paused.' } }), false, 'paused');
+  assert.equal(shown({ offer: null, search: '' }), false, 'not the sign-up page');
+});
+
 test('flag on: the Terms tick is on our page, before Checkout', async () => {
   const page = await compile({ VITE_PAY_FIRST_SIGNUP_ENABLED: 'true' });
   const html = render(page, { offer: OFFER });
