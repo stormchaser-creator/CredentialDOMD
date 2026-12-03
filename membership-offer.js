@@ -1,7 +1,7 @@
 // Public presentation only: no account, capacity count, storage, or checkout action.
 const PRICES = Object.freeze({ founding: 9900, earlybird: 14900, standard: 19900 });
 const CONFIRMED = 'The app confirms your available offer before you choose to pay.';
-// While founding lasts the site names one plan, the $99 Founder plan, and
+// While founding lasts the site names one plan, the $99 Founding Credential, and
 // this file prints no later price. A later phase's amount is always built
 // from PRICES (the same cents the server's reply is validated against).
 const usd = cents => `$${cents / 100}`;
@@ -38,7 +38,7 @@ const RATE_LOCKS = Object.freeze({
 const BUNDLE_LABELS = Object.freeze({ founding: ' / year, after founding', later: ' / year total' });
 const FALLBACK = Object.freeze({ action: SIGN_UP, renewal: null, reviewAction: 'See membership plans',
   status: 'Your offer is confirmed before payment. Your account opens when payment completes, with our 100% money back guarantee.',
-  headline: 'Founder plan: $99/year while spots last', price: '$99', priceLabel: ' / year, founding rate while Founder spots last',
+  headline: 'Founding Credential: $99/year while spots last', price: '$99', priceLabel: ' / year, founding rate while Founder spots last',
   heroHeadline: 'Founding Credential: $99/year while Founder spots last, Practice included while you are a member',
   heroNote: 'The founding annual rate stays locked for life while membership remains active.',
   heading: SIGN_UP, phase: 'Membership options', rateNote: RATES.founding, bundleLabel: BUNDLE_LABELS.founding,
@@ -107,7 +107,7 @@ export function offerPresentation(value) {
 //   data-home-status      the availability line, in "sign up" wording
 const BUNDLE_OFFER = `Credential + Practice is ${usd(BUNDLE_CENTS)}/year total at first purchase, with no early bird discount.`;
 const HOME_PAUSED = 'Paid checkout is paused, so no payment is taken now. If you sign up today, your account opens when checkout reopens and your payment completes.';
-const HOME_FULL = 'Founder plan checkout is temporarily unavailable. Signing up does not reserve a place.';
+const HOME_FULL = 'Founding Credential checkout is temporarily unavailable. Signing up does not reserve a place.';
 // The cap itself is never printed (owner, 2026-11-20): only how many places
 // are left at the founding price, e.g. "37 spots left at $99/year".
 export const founderSpotsText = left => Number.isInteger(left) && left >= 1 && left <= 100
@@ -134,7 +134,7 @@ export function homeStructuredData(original, view) {
   try { data = JSON.parse(original); } catch { return original; }
   if (!Array.isArray(data?.['@graph'])) return original;
   for (const node of data['@graph']) {
-    if (node?.['@type'] === 'SoftwareApplication' && node.offers?.name === 'Founder plan') {
+    if (node?.['@type'] === 'SoftwareApplication' && node.offers?.name === 'Founding Credential') {
       node.offers = { ...node.offers, name: view.heroHeadline.split(':')[0], price: view.price.replace('$', ''), description: view.rateNote };
     }
     if (node?.['@type'] === 'FAQPage' && Array.isArray(node.mainEntity)) {

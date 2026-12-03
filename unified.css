@@ -136,7 +136,7 @@ footer .legal{border-top:1px solid #1f3a5b;margin-top:36px;padding-top:20px;disp
 .offer .spots{display:inline-flex;margin-top:10px}
 .menu-btn{font-size:1.2rem;line-height:1}
 @media(max-width:400px){.brand{font-size:.98rem;gap:7px}.brand img{width:30px;height:30px}.login{font-size:.92rem}}
-/* Elements the live offer hides (Founder plan vs the plan after it) stay hidden. */
+/* Elements the live offer hides (Founding Credential vs the plan after it) stay hidden. */
 [hidden]{display:none!important}
 /* Membership terms under the plan card. */
 .terms{max-width:640px;margin:22px auto 0;font-size:.9rem;color:#475569}

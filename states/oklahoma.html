@@ -281,21 +281,12 @@ a:hover { color: var(--emerald-light); }
 .guide-form button:hover { background: var(--emerald-light); }
 .guide-form button:disabled { opacity: 0.6; cursor: default; }
 .guide-choice-sub { display: block; color: var(--text-muted); font-weight: 400; font-size: 13.5px; margin-top: 2px; }
-/* The hero copy of the capture. Tighter than the page-end one because it sits
-   under the H1, and the board portal link below it is demoted to a text link:
-   the only above-the-fold button used to send the visitor to the state board
-   and off the site. */
-.guide-capture--hero { margin: 18px 0 0; padding: 20px 22px; }
+/* The board portal link under the H1 is a text link: the only above-the-fold
+   button used to send the visitor to the state board and off the site. */
 .hero-subtitle--lead { margin-bottom: 0; }
 .hero-subtitle--detail { margin-top: 16px; font-size: 15px; }
-.guide-capture--hero h2 { font-size: 17px; margin-bottom: 6px; }
-.guide-capture--hero p { font-size: 14px; margin-bottom: 14px; }
 .hero-portal-link { color: var(--text-secondary); font-size: 14.5px; text-decoration: none; border-bottom: 1px solid var(--border); padding-bottom: 2px; }
 .hero-portal-link:hover { color: var(--emerald); border-bottom-color: var(--emerald); }
-@media (max-width: 640px) {
-  .guide-capture--hero { padding: 16px 16px; }
-  .guide-capture--hero h2 { font-size: 16px; }
-}
 .guide-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
 .guide-msg { font-size: 14px; margin-top: 10px; min-height: 1em; }
 .reminder-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
@@ -401,20 +392,8 @@ a:hover { color: var(--emerald-light); }
          the product or its price. Paid mode paints the founding offer here; off
          mode renders nothing, so the page is unchanged until launch copy is on. -->
     <div class="guide-offer" style="margin:18px 0 0;padding:18px 20px;border:1px solid var(--emerald);border-radius:14px;background:var(--emerald-glow);max-width:600px;"><p data-membership-hero-headline style="font-size:19px;font-weight:750;line-height:1.3;margin:0 0 6px;">Founding Credential: $99/year while Founder spots last, Practice included while you are a member</p><p style="font-size:14.5px;line-height:1.55;margin:0 0 6px;color:var(--text-secondary);">Use CredentialDOMD to organize your saved licenses, renewal dates and CME alongside your professional documents.</p><p data-membership-hero-note style="font-size:13.5px;line-height:1.5;margin:0 0 14px;color:var(--text-secondary);">The founding annual rate stays locked for life while membership remains active.</p><a href="/app/?start=signup" style="display:inline-block;background:var(--emerald);color:#0d0d1a;border-radius:10px;padding:12px 22px;font-weight:700;font-size:15px;text-decoration:none;">Sign up today</a><p style="font-size:12.5px;line-height:1.5;margin:10px 0 0;color:var(--text-secondary);">Card required at checkout. No-hassle 100% money-back guarantee: a full refund of your most recent annual payment, at any time.</p></div>
-    <!-- The only button above the fold used to be the board portal, which sent
-         every search visitor straight off the site. It is still here, because
-         it is the useful thing, but the ask comes first now. -->
-    <div class="guide-capture guide-capture--hero">
-      <h2>Get the Oklahoma guide by email</h2>
-      <p>This page as one email you can keep. Free, no account.</p>
-      <form class="guide-form" data-placement="hero">
-        <input type="email" name="email" placeholder="you@hospital.org" autocomplete="email" aria-label="Email address" required>
-        <input type="text" class="guide-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button type="submit">Email me the guide</button>
-        <p class="guide-choice-sub">This form requests one guide. It does not create an account, start a membership or charge you. Membership signup is a separate step. <a href="/app/?start=signup">Sign up</a></p>
-      </form>
-      <p class="guide-msg" role="status" aria-live="polite"></p>
-    </div>
+    <!-- The hero's "Get the guide by email" box gave way to the renewal
+         reminder just below (2026-12-03); the guide offer follows the facts. -->
     <p class="hero-subtitle hero-subtitle--detail">MD reregistration is due annually during the month you were initially licensed; DO licenses expire June 30 every year.</p>
     <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;">
       <a href="/cme/" class="hero-portal-link">Browse CME resources &rarr;</a>
@@ -423,6 +402,32 @@ a:hover { color: var(--emerald-light); }
       <a href="/states/nurse-practitioner/oklahoma" class="hero-portal-link">Nurse practitioner? Oklahoma NP guide &rarr;</a>
       <a href="https://www.medicalboard.ok.gov/s/" target="_blank" rel="noopener" class="hero-portal-link">Or renew at the OK board portal &rarr;</a>
     </div>
+  </div>
+</section>
+
+<!-- RENEWAL REMINDER, first under the title (owner, 2026-12-03): the ask
+     that keeps a reader coming back, before the facts.
+     A separate list from the guide email. The reader gives
+     the date their own license renews and gets a reminder about three months,
+     one month and one week before it. The product news box is a separate,
+     unticked consent. RPC: guide_reminder_signup (20261119120000). -->
+<section class="container">
+  <div class="guide-capture" id="renewal-reminder">
+    <h2>Get a reminder before your Oklahoma license renews</h2>
+    <p>Enter the date your license expires. We will email you about three months, one month and one week before it. Free, no account.</p>
+    <form class="reminder-form" novalidate>
+      <label class="reminder-field">Email address
+        <input type="email" name="email" placeholder="you@hospital.org" autocomplete="email" required>
+      </label>
+      <label class="reminder-field">Your renewal date
+        <input type="date" name="renewal" required>
+      </label>
+      <input type="text" class="reminder-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit">Remind me</button>
+      <label class="reminder-updates"><input type="checkbox" name="updates" value="yes"><span>Also send me occasional news about CredentialDOMD, the app that tracks licenses, DEA, boards and CME. Optional.</span></label>
+    </form>
+    <p class="guide-msg reminder-msg" role="status" aria-live="polite"></p>
+    <p class="reminder-note">Stop the reminders at any time with the link in each email.</p>
   </div>
 </section>
 
@@ -463,30 +468,6 @@ a:hover { color: var(--emerald-light); }
         <span class="fact-value">MD: the board FAQ states any renewal postmarked after expiration is late and &quot;the late fee will be required,&quot; but the current fee rule</span>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- RENEWAL REMINDER: a separate list from the guide email. The reader gives
-     the date their own license renews and gets a reminder about three months,
-     one month and one week before it. The product news box is a separate,
-     unticked consent. RPC: guide_reminder_signup (20261119120000). -->
-<section class="container">
-  <div class="guide-capture" id="renewal-reminder">
-    <h2>Get a reminder before your Oklahoma license renews</h2>
-    <p>Enter the date your license expires. We will email you about three months, one month and one week before it. Free, no account.</p>
-    <form class="reminder-form" novalidate>
-      <label class="reminder-field">Email address
-        <input type="email" name="email" placeholder="you@hospital.org" autocomplete="email" required>
-      </label>
-      <label class="reminder-field">Your renewal date
-        <input type="date" name="renewal" required>
-      </label>
-      <input type="text" class="reminder-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button type="submit">Remind me</button>
-      <label class="reminder-updates"><input type="checkbox" name="updates" value="yes"><span>Also send me occasional news about CredentialDOMD, the app that tracks licenses, DEA, boards and CME. Optional.</span></label>
-    </form>
-    <p class="guide-msg reminder-msg" role="status" aria-live="polite"></p>
-    <p class="reminder-note">Stop the reminders at any time with the link in each email.</p>
   </div>
 </section>
 
