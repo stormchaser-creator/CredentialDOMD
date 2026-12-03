@@ -57,3 +57,13 @@ test('c3f23aa8: the summary email\'s prepared report kinds are the app\'s', asyn
   const { PREPARED_REPORT_KINDS } = await import('../supabase/functions/_shared/requestFlow.ts');
   assert.deepEqual([...PREPARED_REPORT_KINDS].sort(), [...PREPARED_KINDS].sort());
 });
+
+test('archived duplicate: work logged under it on a day its replacement covers adds no second stipend', () => {
+  const live = stipend('live');
+  const old = stipend('old', { customFields: { archivedAt: '2026-11-06T12:02:21Z' } });
+  const onOld = [{ id: 'w1', contractId: 'old', type: 'Call', startTime: '2026-11-05T15:00:00Z', endTime: '2026-11-05T16:00:00Z', callDay: '2026-11-05' }];
+  const m = actualByDate({ locumContracts: [live, old], workLog: onOld, invoices: [], dutyDays: [] });
+  const liveOnly = actualByDate({ locumContracts: [live], workLog: [], invoices: [], dutyDays: [] });
+  assert.equal(m['2026-11-05'], liveOnly['2026-11-05'], 'one stipend for the day');
+});
+

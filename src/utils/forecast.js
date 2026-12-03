@@ -1,4 +1,4 @@
-import { computeBilling, callDayOf } from "./billing.js";
+import { computeBilling, callDayOf, startedCoverageDays } from "./billing.js";
 import { isArchived } from "./contractsForDate.js";
 
 /**
@@ -39,6 +39,10 @@ export function actualByDate(data) {
     if (d.date && parseFloat(d.amount) > 0) map[d.date] = (map[d.date] || 0) + parseFloat(d.amount);
   }
   const workLog = data.workLog || [];
+  // Call days a live (not archived) stipend contract's coverage has started.
+  const liveCovered = new Set((data.locumContracts || [])
+    .filter(c => !isArchived(c) && c.payModel !== "daily" && (c.callStipend || 0) > 0)
+    .flatMap(c => startedCoverageDays(c)));
   for (const c of data.locumContracts || []) {
     if (c.payModel === "daily") continue; // day-rate money lives in duty days, not here
     const all = workLog.filter(e => e.contractId === c.id);
@@ -50,7 +54,9 @@ export function actualByDate(data) {
     // under it: its coverage blocks must not sweep in a stipend day that its
     // replacement now covers (ticket de954247: an archived Sanford contract
     // added a phantom $3,000 to Nov 5).
-    const dayFilter = isArchived(c) ? new Set(unbilled.map(callDayOf)) : null;
+    // Nor a stipend for a day its replacement (a live stipend contract)
+    // already covers: that contract's stipend is the one for the day.
+    const dayFilter = isArchived(c) ? new Set(unbilled.map(callDayOf).filter(k => !liveCovered.has(k))) : null;
     if (dayFilter && dayFilter.size === 0) continue;
     const { lines } = computeBilling(c, unbilled, true, all, data.invoices || [], dayFilter);
     for (const l of lines) {
