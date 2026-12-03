@@ -201,9 +201,50 @@ async function unsubscribe(request, url) {
   });
 }
 
+/**
+ * 2026-12-03: the pay-first sign-up calls (public-signup-checkout and
+ * public-signup-status), for a browser that cannot reach supabase.co. The app
+ * tries the function directly first and comes here only on a network error
+ * (src/utils/payFirstSignup.js postWithRelay). JSON in, the function's status
+ * and JSON back; the Origin the function checks is our own. Nothing is kept.
+ */
+const SIGNUP = {
+  "/api/signup-checkout": { fn: "public-signup-checkout", limit: 10 },
+  "/api/signup-status": { fn: "public-signup-status", limit: 60 },
+};
+async function signupRelay(request, route, path, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const json = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+  if (rateLimited(`${path}|${ip}`, route.limit, Date.now())) {
+    return new Response(JSON.stringify({ error: "try_again_later" }), { status: 429, headers: { ...json, "Retry-After": "600" } });
+  }
+  const raw = await request.text();
+  if (raw.length > 2048) return new Response(JSON.stringify({ error: "too_large" }), { status: 413, headers: json });
+  try { const b = JSON.parse(raw || "{}"); if (!b || typeof b !== "object" || Array.isArray(b)) throw 0; } catch {
+    return new Response(JSON.stringify({ error: "bad_json" }), { status: 400, headers: json });
+  }
+  const r = await fetch(`${FUNCTIONS}/${route.fn}`, {
+    method: "POST",
+    // As the app calls it: no apikey or Authorization (the function is public).
+    // The visitor's own address goes along with the relay key, so the
+    // function's per-address limit is per visitor, not one bucket for all.
+    headers: {
+      "Content-Type": "application/json", Origin: "https://credentialdomd.com",
+      ...(env?.RELAY_KEY && ip !== "unknown" ? { "x-relay-key": env.RELAY_KEY, "x-relay-client-ip": ip } : {}),
+    },
+    body: raw,
+  });
+  return new Response(await r.text(), { status: r.status, headers: json });
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (Object.hasOwn(SIGNUP, url.pathname)) {
+      // Same origin only (the app's own page): no CORS headers, POST only.
+      if (request.method !== "POST") return new Response("not found", { status: 404 });
+      return await signupRelay(request, SIGNUP[url.pathname], url.pathname, env);
+    }
     if (url.pathname === "/api/unsubscribe") {
       const m = request.method;
       // Same as confirm-forwarding: a person opening a link, the form on the

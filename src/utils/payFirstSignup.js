@@ -11,6 +11,13 @@ export const PAY_FIRST_SIGNUP_ENABLED = import.meta.env?.VITE_PAY_FIRST_SIGNUP_E
 
 const START_PATH = "/functions/v1/public-signup-checkout";
 const STATUS_PATH = "/functions/v1/public-signup-status";
+// The same calls through our own domain (cloudflare/credentialdomd-api):
+// hospital IT filters and content blockers kill requests to supabase.co, so
+// a browser that cannot reach it at all tries these instead. Only then: a
+// request that never left the browser cannot have started a Checkout, and
+// the direct call keeps the visitor's own address for the per-address limit.
+export const RELAY_START_PATH = "/api/signup-checkout";
+export const RELAY_STATUS_PATH = "/api/signup-status";
 // The secret only this browser holds for a Checkout it started: its sha256
 // goes to the server at start, the secret itself only with the status ask.
 const NONCE_PREFIX = "credentialdomd.payFirst.";
@@ -131,6 +138,25 @@ export function forgetNonce(storage = globalThis.localStorage) {
   } catch { /* Nothing kept. */ }
 }
 
+/**
+ * POST to the function; when the browser cannot reach supabase.co at all (a
+ * network error, not an answer and not a timeout), the same body through the
+ * same-origin relay. `relayPath` null: no relay (no page origin).
+ */
+async function postWithRelay(url, relayPath, body, fetchImpl) {
+  try {
+    return await post(url, body, fetchImpl);
+  } catch (e) {
+    if (e?.name === "AbortError" || !relayPath) throw e;
+    const origin = globalThis.location?.origin;
+    if (!origin || !/^https:\/\//.test(origin)) throw e;
+    const r = await post(new URL(relayPath, origin).href, body, fetchImpl);
+    // No relay on this host (a preview or the QA lab): the original failure.
+    if (r.status === 404) throw e;
+    return r;
+  }
+}
+
 async function post(url, body, fetchImpl, timeoutMs = 15000) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -152,7 +178,7 @@ export async function startSignup({ supabaseUrl, termsAccepted = false, fetchImp
     if (termsAccepted !== true) return { error: "terms" };
     if (!supabaseUrl) return { error: "disabled" };
     const nonce = makeNonce(cryptoImpl);
-    const { status, data } = await post(new URL(START_PATH, supabaseUrl).href, { nonceDigest: await nonceDigest(nonce, cryptoImpl), terms: "accepted" }, fetchImpl);
+    const { status, data } = await postWithRelay(new URL(START_PATH, supabaseUrl).href, RELAY_START_PATH, { nonceDigest: await nonceDigest(nonce, cryptoImpl), terms: "accepted" }, fetchImpl);
     if (status === 200 && typeof data?.url === "string" && /^https:\/\/checkout\.stripe\.com\//.test(data.url) && /^[0-9a-f-]{36}$/.test(data.signupId || "")) {
       keep(storage, data.signupId, nonce);
       return { url: data.url };
@@ -160,6 +186,8 @@ export async function startSignup({ supabaseUrl, termsAccepted = false, fetchImp
     if (data?.error === "signup_disabled") return { error: "disabled" };
     if (data?.error === "terms_required") return { error: "terms" };
     if (data?.error === "founding_full") return { error: "full" };
+    // A limit or a busy moment, not a fault: the same words, but no ticket.
+    if (status === 429) return { error: "busy" };
     return { error: "unavailable" };
   } catch { return { error: "unavailable" }; }
 }
@@ -171,7 +199,7 @@ export async function startSignup({ supabaseUrl, termsAccepted = false, fetchImp
 export async function signupStatus({ supabaseUrl, sessionId, nonce, fetchImpl = globalThis.fetch } = {}) {
   try {
     if (!supabaseUrl || !sessionId || !nonce) return { state: "login" };
-    const { status, data } = await post(new URL(STATUS_PATH, supabaseUrl).href, { sessionId, nonce }, fetchImpl);
+    const { status, data } = await postWithRelay(new URL(STATUS_PATH, supabaseUrl).href, RELAY_STATUS_PATH, { sessionId, nonce }, fetchImpl);
     if (status === 200 && data?.state === "ready" && typeof data.ticket === "string" && data.ticket) return { state: "ready", ticket: data.ticket };
     if ([200, 202].includes(status) && ["setting_up", "login", "already_member", "delayed"].includes(data?.state)) return { state: data.state };
     // Not this browser's Checkout, or none: the email code is the way in.

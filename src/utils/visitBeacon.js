@@ -15,7 +15,11 @@ export function sendAuthVisit({ location = globalThis.location, referrer = globa
     if (!beacon || !location?.pathname?.startsWith("/app")) return false; // production path only, never dev
     if (location.protocol === "http:" && location.hostname === "credentialdomd.com") return false;
     const r = referrer && !OWN_HTTP.test(referrer) ? referrer : "";
-    return beacon("/api/pv", JSON.stringify({ p: "/app/auth", r })) === true;
+    // A Sign up from the site (/app/?start=signup) is counted apart from a
+    // member opening the app to log in (track_pv takes any /app/* path).
+    let signup = false;
+    try { signup = new URLSearchParams(location.search || "").get("start") === "signup"; } catch { /* no query */ }
+    return beacon("/api/pv", JSON.stringify({ p: signup ? "/app/signup" : "/app/auth", r })) === true;
   } catch {
     return false;
   }
