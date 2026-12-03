@@ -10,6 +10,8 @@ import { watchChunkFailures, chunkRecoveryStep, CHUNK_RETRY_DELAY_MS } from "../
 import { resolveChunkFailure } from "../../lib/errorReport.js";
 import { PAY_FIRST_SIGNUP_ENABLED, PAY_FIRST_COPY, readSigninLink, readSignupReturn, readStartSignup, startSignup } from "../../utils/payFirstSignup.js";
 import PayFirstReturn from "./PayFirstReturn.jsx";
+import { reportFunnelStep } from "../../utils/funnelEvents.js";
+import { reportError } from "../../lib/errorReport.js";
 import { inlineLinkTap } from "../shared/actionButton.js";
 
 /**
@@ -181,12 +183,18 @@ function AuthPage() {
   // Only with the live price line: a paused or unreadable offer leaves it out.
   const signUpOffered = payFirst && !closed && !!offer?.action;
   const signInOnly = payFirst;
+  // Each step once per page (utils/funnelEvents.js), ID-free.
+  useEffect(() => { if (signUpPage) reportFunnelStep("signup_page_shown", { payFirst: true }); }, [signUpPage]);
   const beginSignup = async () => {
     if (starting) return;
-    if (!terms) { setPf(previous => ({ ...previous, error: PAY_FIRST_COPY.termsNeeded })); return; }
+    if (!terms) { reportFunnelStep("signup_tapped_unticked", { payFirst: true }); setPf(previous => ({ ...previous, error: PAY_FIRST_COPY.termsNeeded })); return; }
     setPf(previous => ({ ...previous, starting: true, error: null }));
     const r = await startSignup({ supabaseUrl, termsAccepted: terms === true });
-    if (r.url) { window.location.assign(r.url); return; }
+    if (r.url) { reportFunnelStep("signup_checkout_redirected", { payFirst: true }); window.location.assign(r.url); return; }
+    reportFunnelStep("signup_start_failed", { payFirst: true, code: r.error });
+    // A start the server or network refused is a fault, not a choice: an
+    // error report opens a client-error ticket (a paused offer is not one).
+    if (r.error === "unavailable") { try { reportError("Sign up did not open Checkout (unavailable)", "error", { event: "signup_start_unavailable" }); } catch { /* never blocks */ } }
     setPf(previous => ({ ...previous, starting: false,
       ...(r.error === "disabled" ? { closed: true, error: null }
         : { error: r.error === "terms" ? PAY_FIRST_COPY.termsNeeded : r.error === "full" ? PAY_FIRST_COPY.full : PAY_FIRST_COPY.unavailable }) }));
@@ -252,7 +260,7 @@ function AuthPage() {
               <>
                 <label data-pay-first-terms="" style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "12px 0 0", textAlign: "left", fontSize: 13.5, color: T.text, lineHeight: 1.5, cursor: "pointer" }}>
                   <input type="checkbox" checked={terms === true} disabled={starting}
-                    onChange={e => { const ticked = e.target.checked; setPf(previous => ({ ...previous, terms: ticked, error: null })); }}
+                    onChange={e => { const ticked = e.target.checked; if (ticked) reportFunnelStep("signup_terms_ticked", { payFirst: true }); setPf(previous => ({ ...previous, terms: ticked, error: null })); }}
                     style={{ width: 20, height: 20, margin: "1px 0 0", flex: "none", accentColor: T.accent }} />
                   <span>{PAY_FIRST_COPY.termsBefore}<a href="/terms" target="_blank" rel="noopener" style={{ color: T.accent, fontWeight: 700, ...inlineLinkTap }}>{PAY_FIRST_COPY.termsLink}</a>{PAY_FIRST_COPY.termsAfter}</span>
                 </label>

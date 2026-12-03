@@ -19,7 +19,17 @@ export const FUNNEL_STEPS = Object.freeze({
   checkout_redirected: "Funnel: sent to Stripe Checkout",
   billing_return_complete: "Funnel: back from Checkout, completed",
   billing_return_canceled: "Funnel: back from Checkout, canceled",
+  // The one-step sign-up page (AuthPage, pay first), 2026-12-03: before
+  // these the page reported nothing, so a Sign up that failed to start
+  // looked exactly like a visitor who chose not to join.
+  signup_page_shown: "Funnel: sign-up page shown",
+  signup_terms_ticked: "Funnel: sign-up Terms ticked",
+  signup_tapped_unticked: "Funnel: Sign up tapped before the box was ticked",
+  signup_start_failed: "Funnel: Sign up did not open Checkout",
+  signup_checkout_redirected: "Funnel: sign-up sent to Stripe Checkout",
 });
+// Why a sign-up start failed, as startSignup says it (never a server message).
+const START_CODES = new Set(["terms", "disabled", "full", "unavailable"]);
 const OFFERS = new Set(["core", "core_locum"]);
 const PHASES = new Set(["founding", "earlybird", "standard"]);
 
@@ -36,13 +46,14 @@ const pageSeconds = () => {
 };
 
 /** Once per page per step. Returns whether it was sent. */
-export function reportFunnelStep(step, { offer, phase, payFirst } = {}) {
+export function reportFunnelStep(step, { offer, phase, payFirst, code } = {}) {
   if (!Object.hasOwn(FUNNEL_STEPS, step) || sent.has(step)) return false;
   sent.add(step);
   const extra = { event: `funnel_${step}`, step, pageSeconds: pageSeconds() };
   if (OFFERS.has(offer)) extra.offer = offer;
   if (PHASES.has(phase)) extra.phase = phase;
   if (typeof payFirst === "boolean") extra.payFirst = payFirst;
+  if (START_CODES.has(code)) extra.code = code;
   try { reporter(FUNNEL_STEPS[step], extra); } catch { /* reporting never blocks */ }
   return true;
 }
