@@ -72,5 +72,6 @@ test('the Home board cards read as sentences, with no em dash', () => {
   const app = readFileSync(path.join(root, 'src/App.jsx'), 'utf8');
   // A physician board card; a PA or NP certification card (b.body) prints its own window line.
   assert.match(app, /: `\$\{b\.unit\} \\u00b7 \$\{b\.windowLabel\}`\}/);
-  assert.match(app, /\{b\.label\}: CME follows the primary board above/);
+  // The subspecialty note is information, not a task: since 2026-12-03 it is on the CME page only.
+  assert.match(readFileSync(path.join(root, 'src/components/features/CMESection.jsx'), 'utf8'), /\{b\.label\}: CME follows the primary board above/);
 });

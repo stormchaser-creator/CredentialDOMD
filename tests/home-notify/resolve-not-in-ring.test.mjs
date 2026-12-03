@@ -79,7 +79,8 @@ test('Home feeds the ring, its CME summary and its pending mark from the alertin
   assert.match(app, /const cmeSummary = cmeReviewSummary\(ringComps\);/);
   assert.equal((app.match(/<CmeReviewSummary stateComps=\{ringComps\}/g) || []).length, 2, 'phone and desk heroes');
   assert.doesNotMatch(app, /<CmeReviewSummary stateComps=\{stateComps\}/);
-  assert.match(app, /const stateCards = stateComps\.map\(renderStateCard\);/, 'every tracked state keeps its card');
+  // Every tracked state, not only the ring's, keeps its card while it needs attention (2026-12-03: a met state is left to the CME page).
+  assert.match(app, /const stateCards = stateComps\.filter\(x => stateCmeNeedsAttention\(x\.comp\)\)\.map\(renderStateCard\);/, 'every tracked state needing attention keeps its card');
   const bell = readFileSync(`${root}src/utils/notifications.js`, 'utf8');
   assert.match(bell, /const allStates = new Set\(alertingStates\(data\.settings\.primaryState, data\.settings\.additionalStates, data\.licenses, data\.settings\.degreeType\)\);/);
   assert.match(bell, /complianceListFor\(data\)\.filter\(x => allStates\.has\(x\.st\)\)/);

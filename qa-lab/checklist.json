@@ -5404,6 +5404,25 @@
     ]
   },
   {
+    "id": "HOME-027",
+    "priority": "P1",
+    "area": "HOME",
+    "name": "Home lists only the CME that needs attention",
+    "roles": [
+      "full member"
+    ],
+    "where": "Home, CME Progress and Board Certification",
+    "steps": [
+      "Hold one state whose CME is fully met and one that is short, and a board certification whose hours are met and whose steps are marked",
+      "View Home",
+      "Open CME Credits"
+    ],
+    "expected": "Home shows the short state's card only; the met state and the met board are not on Home (no empty heading); CME Credits still shows all of them.",
+    "tests": [
+      "tests/cred-home/home-cme-attention-1203.test.mjs"
+    ]
+  },
+  {
     "id": "INTAKE-006",
     "priority": "P2",
     "area": "INTAKE",

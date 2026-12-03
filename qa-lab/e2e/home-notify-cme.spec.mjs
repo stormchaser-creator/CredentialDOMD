@@ -138,7 +138,9 @@ test('CME on Home: math, Find CME, renewal packet, boards, rules changed', {
     const ct = (await card.innerText().catch(() => '')).replace(/\s+/g, ' ');
     await qa.shot('board cards');
     qa.check('the ABNS card shows 12 of 20 Category 1 hours this year', /Board Certification/.test(text) && /12\/20 hrs/.test(ct), ct.slice(0, 200));
-    qa.check('the subspecialty says its CME follows the primary board', /Autonomic Disorders(:| —| \\u2014) CME follows the primary board above/.test(text), (text.match(/Autonomic Disorders.{0,60}/) || [''])[0]);
+    // Since 2026-12-03 Home lists only what needs doing: the subspecialty
+    // note is information and stays on the CME page.
+    qa.check('Home leaves out the subspecialty note', !/CME follows the primary board above/.test(text), (text.match(/Autonomic Disorders.{0,60}/) || [''])[0]);
     const raw = [...new Set(text.match(/\\u[0-9a-fA-F]{4}/g) || [])];
     qa.check('the board cards print no raw escape codes', raw.length === 0, `${raw.join(', ')}: ${(text.match(/.{0,50}\\u[0-9a-fA-F]{4}.{0,30}/) || [''])[0]}`);
     if (raw.length) {

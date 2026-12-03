@@ -104,6 +104,7 @@ import {
 } from "./constants";
 import { boardComplianceFor } from "./utils/boardCompliance";
 import { boardTaskSet } from "./utils/boardTasks";
+import { stateCmeNeedsAttention, boardNeedsAttention } from "./utils/homeAttention";
 import BoardTasks from "./components/shared/BoardTasks";
 import { StateCsrPrompt, CsrRuleNote } from "./components/shared/StateDuties";
 import { certificationCards, certificationRingComps } from "./utils/certCompliance";
@@ -2287,14 +2288,18 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
         </div>
       );
     };
-    const stateCards = stateComps.map(renderStateCard);
+    // Home lists only the CME that needs attention (owner, 2026-12-03): a
+    // state or board that is met lives on the CME page alone
+    // (src/utils/homeAttention.js).
+    const stateCards = stateComps.filter(x => stateCmeNeedsAttention(x.comp)).map(renderStateCard);
+    const homeBoardComps = boardComps.filter(b => boardNeedsAttention(data, b, reminderLeadDays(data.settings.reminderLeadDays)));
 
     // Board certification standing \u2014 cycle-windowed, from Settings \u2192
     // Board Specialties. Replaces the old lifetime-sum AOA card.
     const boardHeading = (
       <h3 style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 10 }}>{isAdvancedPractice(data.settings.degreeType) ? "National Certification" : "Board Certification"}</h3>
     );
-    const boardCards = boardComps.filter(b => !b.followsParent).map(b => (
+    const boardCards = homeBoardComps.map(b => (
       <div key={b.id} onClick={() => { if (!b.body) setBoardDetail(b); }} style={{
         backgroundColor: T.card, borderRadius: 12, padding: "14px 16px", boxShadow: T.shadow1, cursor: b.body ? "default" : "pointer",
         borderLeft: `3px solid ${b.met ? T.success : T.warning}`,
@@ -2351,11 +2356,9 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
         )}
       </div>
     ));
-    const boardFollowNotes = boardComps.filter(b => b.followsParent).map(b => (
-      <div key={b.id} style={{ fontSize: 12, color: T.textDim, padding: "0 4px" }}>
-        {b.label}: CME follows the primary board above
-      </div>
-    ));
+    // "<subspecialty>: CME follows the primary board above" is information,
+    // not a task: it stays on the CME page.
+    const boardFollowNotes = [];
 
     // All clear.
     //
@@ -2419,7 +2422,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
             </div>
           ) : leftStack}
           {homeModals}
-          {allTrackedStates.length > 0 && (
+          {(licenseWarnings.length > 0 || stateCards.length > 0) && (
             <div style={{ marginBottom: 20 }}>
               {cmeHeader}
               {licenseWarnings.length > 0 && (
@@ -2428,9 +2431,9 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
               <div className="cmd-responsive-grid-3">{stateCards}</div>
             </div>
           )}
-          {(boardComps.length > 0 || showCredsPreview) && (
+          {(boardCards.length > 0 || showCredsPreview) && (
             <div className={boardCards.length === 1 && showCredsPreview ? "cmd-responsive-grid-2" : "cmd-responsive-grid-3"} style={{ marginBottom: 20 }}>
-              {boardComps.length > 0 && (
+              {boardCards.length > 0 && (
                 <div style={{ minWidth: 0, gridColumn: showCredsPreview && boardCards.length > 1 ? "span 2" : boardCards.length === 1 && showCredsPreview ? undefined : "1 / -1" }}>
                   {boardHeading}
                   <div className={showCredsPreview ? "cmd-responsive-grid-2" : "cmd-responsive-grid-3"} style={boardCards.length === 1 ? { gridTemplateColumns: "1fr" } : undefined}>{boardCards}</div>
@@ -2440,7 +2443,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
                 </div>
               )}
               {showCredsPreview && (
-                <div style={{ minWidth: 0, gridColumn: boardComps.length > 0 ? undefined : "1 / -1" }}>{credentialsPreviewInner}</div>
+                <div style={{ minWidth: 0, gridColumn: boardCards.length > 0 ? undefined : "1 / -1" }}>{credentialsPreviewInner}</div>
               )}
             </div>
           )}
@@ -2468,7 +2471,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
             {credentialsPreviewInner}
           </div>
         )}
-        {allTrackedStates.length > 0 && (
+        {(licenseWarnings.length > 0 || stateCards.length > 0) && (
           <div style={{ marginBottom: 20 }}>
             {cmeHeader}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -2477,7 +2480,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
             </div>
           </div>
         )}
-        {boardComps.length > 0 && (
+        {boardCards.length > 0 && (
           <div style={{ marginBottom: 20 }}>
             {boardHeading}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
