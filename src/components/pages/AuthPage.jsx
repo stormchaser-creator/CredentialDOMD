@@ -184,7 +184,8 @@ function AuthPage() {
   const signUpOffered = payFirst && !closed && !!offer?.action;
   const signInOnly = payFirst;
   // Each step once per page (utils/funnelEvents.js), ID-free.
-  useEffect(() => { if (signUpPage) reportFunnelStep("signup_page_shown", { payFirst: true }); }, [signUpPage]);
+  // Shown: only once the Sign up button itself is on screen (the live offer).
+  useEffect(() => { if (signUpPage && signUpOffered) reportFunnelStep("signup_page_shown", { payFirst: true }); }, [signUpPage, signUpOffered]);
   const beginSignup = async () => {
     if (starting) return;
     if (!terms) { reportFunnelStep("signup_tapped_unticked", { payFirst: true }); setPf(previous => ({ ...previous, error: PAY_FIRST_COPY.termsNeeded })); return; }

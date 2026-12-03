@@ -167,6 +167,8 @@ export async function startSignup({ supabaseUrl, termsAccepted = false, fetchImp
     if (data?.error === "signup_disabled") return { error: "disabled" };
     if (data?.error === "terms_required") return { error: "terms" };
     if (data?.error === "founding_full") return { error: "full" };
+    // A limit or a busy moment, not a fault: the same words, but no ticket.
+    if (status === 429) return { error: "busy" };
     return { error: "unavailable" };
   } catch { return { error: "unavailable" }; }
 }

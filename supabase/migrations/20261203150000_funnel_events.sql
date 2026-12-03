@@ -38,12 +38,30 @@ returns integer language plpgsql security definer set search_path to 'public' as
 declare n integer := 0;
 begin
   insert into public.funnel_events (source_id, created_at, message, details, mobile)
-  select e.id, e.created_at, left(e.message, 200),
+  -- Only the app's own step texts (src/utils/funnelEvents.js FUNNEL_STEPS;
+  -- report-error is open to anyone), and only known values in the details.
+  select e.id, e.created_at, e.message,
          coalesce((select jsonb_object_agg(k, v) from jsonb_each(coalesce(e.extra, '{}'::jsonb)) as j(k, v)
-                   where k in ('step', 'offer', 'phase', 'payFirst', 'code', 'pageSeconds')), '{}'::jsonb),
+                   where (k = 'step' and v #>> '{}' ~ '^[a-z_]{1,40}$')
+                      or (k = 'offer' and v #>> '{}' in ('core', 'core_locum'))
+                      or (k = 'phase' and v #>> '{}' in ('founding', 'earlybird', 'standard'))
+                      or (k = 'code' and v #>> '{}' in ('terms', 'disabled', 'full', 'unavailable', 'busy'))
+                      or (k = 'payFirst' and jsonb_typeof(v) = 'boolean')
+                      or (k = 'pageSeconds' and jsonb_typeof(v) = 'number')), '{}'::jsonb),
          case when e.user_agent is null then null else e.user_agent ~* '(iphone|ipad|android|mobile)' end
     from public.client_errors e
-   where e.kind = 'info' and e.message like 'Funnel: %'
+   where e.kind = 'info' and e.message in (
+         'Funnel: membership page shown',
+         'Funnel: price shown',
+         'Funnel: Continue tapped before the box was ticked',
+         'Funnel: sent to Stripe Checkout',
+         'Funnel: back from Checkout, completed',
+         'Funnel: back from Checkout, canceled',
+         'Funnel: sign-up page shown',
+         'Funnel: sign-up Terms ticked',
+         'Funnel: Sign up tapped before the box was ticked',
+         'Funnel: Sign up did not open Checkout',
+         'Funnel: sign-up sent to Stripe Checkout')
   on conflict (source_id) do nothing;
   get diagnostics n = row_count;
   return n;

@@ -35,6 +35,6 @@ node --check worker.js
 
 curl -s -X PUT "$API" \
   -H "Authorization: Bearer $TOKEN" \
-  -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-01-01"};type=application/json' \
+  -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-01-01","keep_bindings":["secret_text"]};type=application/json' \
   -F 'worker.js=@worker.js;type=application/javascript+module' \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print("success:", d.get("success")); [print("error:", e) for e in d.get("errors", [])]; r=d.get("result") or {}; print("modified_on:", r.get("modified_on"))'

@@ -50,7 +50,14 @@ export function payFirstDependencies(base: Base, settle: Settle) {
     // way report-error makes one. Only a limit: the global caps in
     // hold_pay_first_founding hold even when the address is hidden or forged.
     ipHash: async (req: Request) => {
-      const ip = (req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
+      // Through the same-origin relay (cloudflare/credentialdomd-api), the
+      // connecting address is the Worker's own, shared by every relayed
+      // visitor: the visitor's address arrives in x-relay-client-ip, trusted
+      // only with the relay's key (secret RELAY_CLIENT_IP_KEY, both sides).
+      const relayKey = Deno.env.get('RELAY_CLIENT_IP_KEY') || '';
+      const relayed = relayKey.length >= 32 && req.headers.get('x-relay-key') === relayKey
+        ? (req.headers.get('x-relay-client-ip') || '').trim() : '';
+      const ip = relayed || (req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
       if (!ip) return null;
       const pepper = Deno.env.get('ERROR_IP_PEPPER') || 'credentialdomd-client-errors';
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pay-first|${pepper}|${ip}`));

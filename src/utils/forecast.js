@@ -39,10 +39,15 @@ export function actualByDate(data) {
     if (d.date && parseFloat(d.amount) > 0) map[d.date] = (map[d.date] || 0) + parseFloat(d.amount);
   }
   const workLog = data.workLog || [];
-  // Call days a live (not archived) stipend contract's coverage has started.
-  const liveCovered = new Set((data.locumContracts || [])
-    .filter(c => !isArchived(c) && c.payModel !== "daily" && (c.callStipend || 0) > 0)
-    .flatMap(c => startedCoverageDays(c)));
+  // Per facility, the call days a live (not archived) stipend contract's
+  // coverage has started: the replacement of an archived agreement there.
+  const liveCovered = new Map();
+  for (const c of data.locumContracts || []) {
+    if (isArchived(c) || c.payModel === "daily" || !((c.callStipend || 0) > 0)) continue;
+    const key = c.facility || "";
+    if (!liveCovered.has(key)) liveCovered.set(key, new Set());
+    for (const d of startedCoverageDays(c)) liveCovered.get(key).add(d);
+  }
   for (const c of data.locumContracts || []) {
     if (c.payModel === "daily") continue; // day-rate money lives in duty days, not here
     const all = workLog.filter(e => e.contractId === c.id);
@@ -54,14 +59,16 @@ export function actualByDate(data) {
     // under it: its coverage blocks must not sweep in a stipend day that its
     // replacement now covers (ticket de954247: an archived Sanford contract
     // added a phantom $3,000 to Nov 5).
-    // Nor a stipend for a day its replacement (a live stipend contract)
-    // already covers: that contract's stipend is the one for the day.
-    const dayFilter = isArchived(c) ? new Set(unbilled.map(callDayOf).filter(k => !liveCovered.has(k))) : null;
+    const dayFilter = isArchived(c) ? new Set(unbilled.map(callDayOf)) : null;
     if (dayFilter && dayFilter.size === 0) continue;
     const { lines } = computeBilling(c, unbilled, true, all, data.invoices || [], dayFilter);
+    // Nor a second stipend for a day its replacement at the same facility
+    // already covers: the work billed past the allowance still counts.
+    const replaced = isArchived(c) ? liveCovered.get(c.facility || "") : null;
     for (const l of lines) {
       if (l.amount == null || !l.date) continue;
-      map[l.date] = (map[l.date] || 0) + l.amount;
+      const amount = replaced?.has(l.date) && l.kind === "stipendDay" && (l.stipend || 0) > 0 ? Math.max(0, l.amount - l.stipend) : l.amount;
+      map[l.date] = (map[l.date] || 0) + amount;
     }
   }
   return map;

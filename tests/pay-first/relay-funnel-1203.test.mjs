@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startSignup, RELAY_START_PATH } from '../../src/utils/payFirstSignup.js';
-import { reportFunnelStep, setFunnelReporter, FUNNEL_STEPS } from '../../src/utils/funnelEvents.js';
+import { reportFunnelStep, setFunnelReporter, setFunnelCounter, FUNNEL_STEPS } from '../../src/utils/funnelEvents.js';
 import { sendAuthVisit } from '../../src/utils/visitBeacon.js';
 
 const SUPA = 'https://example.supabase.co';
@@ -75,4 +75,21 @@ test('a Sign up visit is counted as /app/signup, a login as /app/auth', () => {
   sendAuthVisit({ location: { pathname: '/app/', search: '?start=signup', protocol: 'https:', hostname: 'credentialdomd.com' }, referrer: '', beacon });
   sendAuthVisit({ location: { pathname: '/app/', search: '', protocol: 'https:', hostname: 'credentialdomd.com' }, referrer: '', beacon });
   assert.deepEqual(sent, ['/app/signup', '/app/auth']);
+});
+
+test('sign-up steps are also counted on the same-origin page counter, by fixed path', () => {
+  const paths = [];
+  setFunnelCounter((p) => paths.push(p));
+  setFunnelReporter(() => {});
+  reportFunnelStep('signup_page_shown', { payFirst: true });
+  reportFunnelStep('signup_start_failed', { payFirst: true, code: 'busy' });
+  reportFunnelStep('membership_page_shown', {});
+  assert.deepEqual(paths, ['/app/signup/page-shown', '/app/signup/start-failed-busy']);
+  setFunnelReporter(null);
+});
+
+test('the funnel_events copy names every step text the app sends', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../../supabase/migrations/20261203150000_funnel_events.sql', import.meta.url), 'utf8');
+  for (const text of Object.values(FUNNEL_STEPS)) assert.ok(sql.includes(`'${text.replace(/'/g, "''")}'`), text);
 });
