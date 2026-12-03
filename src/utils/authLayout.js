@@ -5,10 +5,11 @@
 // 108 px on a desktop; the card 333 px at 320 wide, 309 px elsewhere. With
 // the price line and the renewal sentence (funnel 2026-10-14, measured the
 // same way): 292 px, 234 px and 176 px. The line under the price saying what
-// membership does (2026-12-03) adds four lines at 320 px, three to four at
-// 393 and three on a desktop: 376 px, 304 px and 241 px.
+// membership does (2026-12-03), with the pay-first terms box and Sign up
+// button the offer box now also holds, measured on the live page: 487 px at
+// 320 wide, 430 px at 375 and 334 px on a desktop.
 export function reservedAuthHeights(width) {
   const w = Number.isFinite(width) ? width : 1024;
-  return { offer: w <= 360 ? 376 : w <= 480 ? 304 : 241, widget: w <= 360 ? 333 : 309 };
+  return { offer: w <= 360 ? 488 : w <= 480 ? 431 : 334, widget: w <= 360 ? 333 : 309 };
 }
 
