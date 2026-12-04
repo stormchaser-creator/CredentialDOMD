@@ -263,14 +263,18 @@ test('(a)(e) a large transcript and archives besides the file: the first screen 
   await slowButWorking(20, { stores: { chat: 1_500_000, archives: 1_500_000 } });
 });
 
-test('(c)(e) a store whose transactions never settle is reported once, at the three minute bound, never earlier', async () => {
-  const run = await launch({ broken: 'hang', runFor: 320 });
+// Ticket 9fc89a47: a read stuck at the bound gets one more read on a fresh
+// connection before anything is reported (a single wedged transaction
+// recovers by itself), so a store that really never settles is reported
+// once that retry is stuck too: one bound after the first, never earlier.
+test('(c)(e) a store whose transactions never settle is reported once, one bound after the three minute bound, never earlier', async () => {
+  const run = await launch({ broken: 'hang', runFor: 2 * 180 + 60 });
   for (const wait of run.launchWaits) assert.ok(wait <= BASE_WAIT + SLACK, `the first screen waited ${wait.toFixed(1)} s`);
   const failed = errors(run.reports);
   assert.equal(failed.length, 1, `one report (${JSON.stringify(failed)})`);
   assert.equal(failed[0].message, 'Offline copy not saved: storage_unavailable');
   assert.ok(failed[0].at >= BOUND - 1, `not before the bound (at ${failed[0].at.toFixed(1)} s)`);
-  assert.ok(failed[0].at <= BOUND + 15, `at the bound (at ${failed[0].at.toFixed(1)} s)`);
+  assert.ok(failed[0].at <= 2 * BOUND + 15, `once the retry is stuck too (at ${failed[0].at.toFixed(1)} s)`);
   assert.equal(failed[0].extra.idbError, 'TransactionTimeout');
 });
 
@@ -564,7 +568,8 @@ test('the full app timeline with a transcript whose read errors: one report for 
 // settled went unbounded while others on the connection kept settling. A
 // transaction now fails on its own once it has made no progress for three
 // minutes since its turn came (the transactions ahead of it settled).
-test('a hung file read while the Assistant keeps writing: it fails about three minutes after its turn, reported once', async () => {
+// Ticket 9fc89a47: reported once the retry on a fresh connection is stuck too.
+test('a hung file read while the Assistant keeps writing: it fails about three minutes after its turn, reported once its retry is stuck too', async () => {
   const U = 'user_syntheticHungFileRead';
   const key = scope.scopedKey(scope.BASE_KEYS.data, U);
   const idb = createMemoryIndexedDB();
@@ -596,7 +601,7 @@ test('a hung file read while the Assistant keeps writing: it fails about three m
   assert.ok(deviceNow() - began <= BASE_WAIT + SLACK, 'the first screen waits no longer than the base wait');
   // The Assistant keeps writing: something on the connection settles every 60 seconds.
   let n = 1;
-  while (deviceNow() - start < turn + BOUND + 40) {
+  while (deviceNow() - start < turn + 2 * BOUND + 40) {
     await sleep(60 - ((deviceNow() - start) % 60));
     n += 1;
     scope.largeSetJSON(n % 2 ? scope.BASE_KEYS.chat : scope.BASE_KEYS.archives, big(n % 2 ? 'chat' : 'archives', n), U);
@@ -607,7 +612,7 @@ test('a hung file read while the Assistant keeps writing: it fails about three m
   assert.equal(failed[0].extra.idbError, 'TransactionTimeout');
   const since = failed[0].at - (start - T0);
   assert.ok(since >= turn + BOUND - 5, `not before three minutes from its turn (at ${since.toFixed(1)} s, turn ${turn.toFixed(1)} s)`);
-  assert.ok(since <= turn + BOUND + 15, `about three minutes from its turn (at ${since.toFixed(1)} s, turn ${turn.toFixed(1)} s)`);
+  assert.ok(since <= turn + 2 * BOUND + 15, `one bound after the first three minutes from its turn (at ${since.toFixed(1)} s, turn ${turn.toFixed(1)} s)`);
   idb.hangKeys = null;
   idb.slowLargeValues = null;
   scope.setActiveUserId(null);

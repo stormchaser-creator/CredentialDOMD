@@ -1112,7 +1112,7 @@ async function purgeOfflineCopies(userId, { raw, mode }, mayHave = true) {
   // What was held of the keys, and a read of them that failed, belong to the
   // copy this purge removes: a failed read left standing made a slow read of
   // the next copy (an open still unanswered) a reported failure.
-  for (const base of OFFLINE_STORE_BASES) { const key = scopedKey(base, userId); forgetOfflineRead(key); failedReads.delete(key); }
+  for (const base of OFFLINE_STORE_BASES) { const key = scopedKey(base, userId); forgetOfflineRead(key); failedReads.delete(key); stuckProbes.delete(key); }
   for (const base of OFFLINE_STORE_BASES) {
     const key = scopedKey(base, userId);
     if (mode === "trim" && base === BASE_KEYS.data) {
@@ -1352,19 +1352,51 @@ export function onOfflineCopyArrived(listener) {
   arrivalListeners.add(listener);
   return () => arrivalListeners.delete(listener);
 }
+// Keys whose stuck read has had its one retry on a fresh connection:
+// "probing" while that read runs, "probed" once it was itself late. A stuck
+// read of a probed key is reported, so a store that stays wedged is reported
+// once, not retried every bound period for the rest of the session. A read
+// that lands clears it.
+const stuckProbes = new Map();
+function noteLateArrival(key) {
+  stuckProbes.delete(key);
+  failedReads.delete(key);
+  const owner = keyOwner(key);
+  if (isDataKey(key)) for (const listener of arrivalListeners) { try { listener(owner); } catch { /* a listener never stops a read */ } }
+}
 setOfflineLateListener(({ key, mode, ok, error }) => {
   if (!isOfflineStoreKey(key)) return;
   if (ok) {
-    if (mode !== "readonly") return;
-    failedReads.delete(key);
-    const owner = keyOwner(key);
-    if (isDataKey(key)) for (const listener of arrivalListeners) { try { listener(owner); } catch { /* a listener never stops a read */ } }
+    if (mode === "readonly") noteLateArrival(key);
     return;
   }
   if (mode === "readonly") failedReads.add(key);
-  if (error instanceof OfflineStoreStuck) {
-    reportStorageRefusal({ store: key.slice(0, key.indexOf(":")), reason: mode === "readonly" ? "indexeddb_unread,indexeddb_stuck" : "indexeddb_stuck", chars: 0 });
+  if (!(error instanceof OfflineStoreStuck)) return;
+  if (mode !== "readonly") {
+    reportStorageRefusal({ store: key.slice(0, key.indexOf(":")), reason: "indexeddb_stuck", chars: 0 });
+    return;
   }
+  const report = () => reportStorageRefusal({ store: key.slice(0, key.indexOf(":")), reason: "indexeddb_unread,indexeddb_stuck", chars: 0 });
+  const probe = stuckProbes.get(key);
+  // Another read stuck on the dropped connection: the retry already running decides.
+  if (probe === "probing") return;
+  if (probe === "probed") { stuckProbes.delete(key); report(); return; }
+  // offlineStore.js has already dropped the connection the stuck transaction
+  // was on; the very next transaction opens a fresh one. One more read on it
+  // tells a single wedged transaction (the store recovers by itself) from a
+  // store that is actually broken, instead of reporting the instant the
+  // stuck transaction fails. A retry that is only slow (OfflineStoreBusy)
+  // is no failure: its own late result comes back here.
+  stuckProbes.set(key, "probing");
+  offlineRead(key, { retryOpen: true, tag: readTag(key) }).then(
+    () => { if (stuckProbes.get(key) === "probing") noteLateArrival(key); },
+    (retryError) => {
+      if (stuckProbes.get(key) !== "probing") return;
+      if (retryError instanceof OfflineStoreBusy) { stuckProbes.set(key, "probed"); return; }
+      stuckProbes.delete(key);
+      report();
+    },
+  );
 });
 // What a read of `key` is sure of: a purge since (in any tab) or another
 // writer since (the file's write stamp, or the other stores') moves it, and a
