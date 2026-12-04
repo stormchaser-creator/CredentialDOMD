@@ -115,7 +115,8 @@ test('a board alert whose steps have different dates names each in the banner fi
 
 test('under a banner snooze, a later step of the same board the banner showed no longer wakes the email', async () => {
   const now = new Date();
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // UTC days, as the reminder function counts them (it runs in UTC).
+  const iso = (d) => d.toISOString().slice(0, 10);
   const d1 = iso(new Date(now.getTime() + 20 * 86400000));
   const d2 = iso(new Date(now.getTime() + 40 * 86400000));
   const cred = { id: 'synthetic-license', table: 'licenses', exp: iso(new Date(now.getTime() + 200 * 86400000)) };

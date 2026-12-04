@@ -99,9 +99,10 @@ test('the fingerprint changes when a step comes due and when it is marked done',
 
 test('under a banner snooze, a step the snoozed banner showed does not wake the email; a new one does', async () => {
   const now = new Date();
-  const y = now.getFullYear();
+  const y = now.getUTCFullYear();
   const soon = new Date(now.getTime() + 20 * 86400000);
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // UTC days, as the reminder function counts them (it runs in UTC).
+  const iso = (d) => d.toISOString().slice(0, 10);
   // The banner part as notifications.js writes it for a board with one step.
   const due = iso(soon);
   const step = { id: `board:AOA:AOBS:la:${y}`, table: 'board', exp: due };
