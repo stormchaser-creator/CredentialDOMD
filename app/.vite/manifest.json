@@ -1,6 +1,6 @@
 {
-  "_App-C2CqsAG0.js": {
-    "file": "assets/App-C2CqsAG0.js",
+  "_App-eClCN2DS.js": {
+    "file": "assets/App-eClCN2DS.js",
     "name": "App",
     "isDynamicEntry": true,
     "imports": [
@@ -9,7 +9,7 @@
     "dynamicImports": [
       "src/utils/appRulesData.js",
       "node_modules/@anthropic-ai/sdk/index.mjs",
-      "_mammoth.browser-BkKDvlcY.js",
+      "_mammoth.browser-DwrwLHQF.js",
       "src/utils/requestReportFiles.js",
       "node_modules/html2canvas/dist/html2canvas.esm.js",
       "node_modules/dompurify/dist/purify.es.mjs",
@@ -26,30 +26,30 @@
     "src": "__vite-browser-external",
     "isDynamicEntry": true
   },
-  "_mammoth.browser-BkKDvlcY.js": {
-    "file": "assets/mammoth.browser-BkKDvlcY.js",
+  "_mammoth.browser-DwrwLHQF.js": {
+    "file": "assets/mammoth.browser-DwrwLHQF.js",
     "name": "mammoth.browser",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_App-C2CqsAG0.js"
+      "_App-eClCN2DS.js"
     ]
   },
   "index.html": {
-    "file": "assets/index-DNftVcWr.js",
+    "file": "assets/index-6BqPk055.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "dynamicImports": [
-      "_App-C2CqsAG0.js",
-      "_App-C2CqsAG0.js"
+      "_App-eClCN2DS.js",
+      "_App-eClCN2DS.js"
     ],
     "css": [
       "assets/index-DnESJmeq.css"
     ]
   },
   "node_modules/@anthropic-ai/sdk/index.mjs": {
-    "file": "assets/index-BqN_yoSm.js",
+    "file": "assets/index-zbzLp-RW.js",
     "name": "index",
     "src": "node_modules/@anthropic-ai/sdk/index.mjs",
     "isDynamicEntry": true,
@@ -73,7 +73,7 @@
     ]
   },
   "node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.browser.mjs": {
-    "file": "assets/node.browser-B5hVYZVJ.js",
+    "file": "assets/node.browser-DX8pmkI2.js",
     "name": "node.browser",
     "src": "node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.browser.mjs",
     "isDynamicEntry": true,
@@ -83,13 +83,13 @@
     ]
   },
   "node_modules/canvg/lib/index.es.js": {
-    "file": "assets/index.es-l3zt0P5u.js",
+    "file": "assets/index.es-YGGlinOA.js",
     "name": "index.es",
     "src": "node_modules/canvg/lib/index.es.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_App-C2CqsAG0.js"
+      "_App-eClCN2DS.js"
     ]
   },
   "node_modules/docx/dist/index.mjs": {
@@ -123,12 +123,12 @@
     "isDynamicEntry": true
   },
   "src/utils/requestReportFiles.js": {
-    "file": "assets/requestReportFiles-BuOZ8s6l.js",
+    "file": "assets/requestReportFiles-Dhh-v_QP.js",
     "name": "requestReportFiles",
     "src": "src/utils/requestReportFiles.js",
     "isDynamicEntry": true,
     "imports": [
-      "_App-C2CqsAG0.js",
+      "_App-eClCN2DS.js",
       "index.html"
     ]
   }
