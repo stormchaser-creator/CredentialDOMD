@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
+import * as progressTone from '../src/utils/progressTone.js';
 
 const source = await readFile(new URL('../src/components/shared/ComplianceRing.jsx', import.meta.url), 'utf8');
 function fixture() {
@@ -29,7 +30,7 @@ function fixture() {
   const module = { exports: {} };
   const jsx = (type, props) => ({ type, props });
   const context = vm.createContext({ module, exports: module.exports,
-    require: name => ({ react, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../../context/AppContext': { useApp: () => ({ theme: { textMuted: 'gray' } }) } })[name],
+    require: name => ({ react, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../../utils/progressTone': progressTone, '../../context/AppContext': { useApp: () => ({ theme: { textMuted: 'gray' } }) } })[name],
     performance: { now: () => clock },
     setTimeout: fn => { const id = ++nextId; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id),
     requestAnimationFrame: fn => { const id = ++nextId; frames.set(id, fn); return id; }, cancelAnimationFrame: id => frames.delete(id),
@@ -67,7 +68,7 @@ test('unanswered CME still displays the animated numeric score and arc with expl
   assert.match(text(full), /100%/);
   assert.equal(nodes(full, 'circle')[1].props.strokeDashoffset, 0);
   assert.match(full.props['aria-valuetext'], /questions still need answers/);
-  assert.equal(nodes(full, 'stop')[0].props.stopColor, '#f59e0b', 'unanswered questions are never an all-clear color');
+  assert.equal(nodes(full, 'stop')[0].props.stopColor, '#84cc16', 'unanswered questions are never an all-clear color');
 });
 
 test('resolved questions preserve numeric animation while invalid percentages remain finite', () => {

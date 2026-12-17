@@ -52,4 +52,39 @@ test('Home lists only the CME that needs attention', { tag: ['@HOME-027'] }, asy
     await qa.shot('cme page keeps everything');
     qa.check('CME Credits still shows Colorado, Wisconsin and the board', /\bCO\b/.test(cmePage) && /\bWI\b/.test(cmePage) && /Board MOC/.test(cmePage), cmePage.slice(0, 300));
   });
+
+  await qa.feature('CRED-050', 'On a phone, Credentials links to CME Progress and each license to its own card', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reloadApp(page);
+    await page.getByRole('button', { name: /^Credentials$/ }).first().click();
+    await sleep(700);
+    if (!(await page.getByRole('button', { name: /CME Progress/ }).count())) { await page.getByRole('button', { name: /Back/ }).first().click(); await sleep(500); }
+    await qa.shot('phone credentials list');
+    const order = await page.getByRole('button', { name: /CME (Progress|Credits)/ }).allInnerTexts();
+    qa.check('the list offers CME Progress, above CME Credits', /CME Progress/.test(order[0] || '') && /CME Credits/.test(order[1] || ''), order);
+    await page.getByRole('button', { name: /CME Progress/ }).first().click();
+    await sleep(900);
+    const progress = await bodyText(page);
+    await qa.shot('phone cme progress');
+    qa.check('it shows Colorado, Wisconsin and the board without another tap', /\bCO\b/.test(progress) && /\bWI\b/.test(progress) && /Board MOC/.test(progress), progress.slice(0, 300));
+    qa.check('the log is not on this page', !/QA spine course/.test(progress));
+    await page.getByRole('button', { name: 'CME Credits', exact: true }).click();
+    await sleep(700);
+    const log = await bodyText(page);
+    await qa.shot('phone cme credits');
+    qa.check('CME Credits lists the entries and links back', /QA spine course/.test(log) && (await page.getByRole('button', { name: 'CME Progress', exact: true }).count()) === 1);
+    await page.getByRole('button', { name: /Back/ }).first().click();
+    await sleep(500);
+    await page.getByRole('button', { name: /Licenses/ }).first().click();
+    await sleep(900);
+    const toWi = page.getByRole('button', { name: /WI CME progress/ }).first();
+    await toWi.scrollIntoViewIfNeeded();
+    await qa.shot('phone license with its cme link');
+    qa.check('the board certification has its link too', (await page.getByRole('button', { name: /Board CME progress/ }).count()) === 1);
+    await toWi.click();
+    await sleep(1200);
+    await qa.shot('phone wisconsin card');
+    const box = await page.locator('[data-cme-card="WI"]').boundingBox();
+    qa.check('the Wisconsin link opens on the Wisconsin card', !!box && box.y >= 0 && box.y < 500, box);
+  });
 });

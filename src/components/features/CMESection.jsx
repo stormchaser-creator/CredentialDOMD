@@ -95,7 +95,7 @@ const IN_CYCLE_FIRST = [CYCLE_ORDER.in];
 // Rendered without the draft hook (a stand-in that returns nothing).
 const NO_DRAFT = Object.freeze({ clear: () => {} });
 
-function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoViewId, onAutoViewDone, autoEditId, onAutoEditDone }) {
+function CMESection({ onShare, view = "log", focusCard = "", autoOpen, onAutoOpenDone, onAutoEditClosed, autoViewId, onAutoViewDone, autoEditId, onAutoEditDone }) {
   const { data, addItem, editItem: editItemCtx, deleteItem, theme: T, allTrackedStates, navigate, isDesktop, toggleFavorite, userIdRef } = useApp();
   const shareScopeRef = useRef(null);
   if (!shareScopeRef.current || shareScopeRef.current.owner !== userIdRef?.current) shareScopeRef.current = { owner: userIdRef?.current, live: true };
@@ -118,9 +118,22 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({});
   const [attachedDocs, setAttachedDocs] = useState([]);
-  // The compliance cards are the top of the desk layout (spec 2.3), so they
-  // open by default there; on phone they stay behind the toggle as before.
-  const [showCompliance, setShowCompliance] = useState(() => !!isDesktop);
+  // Credentials > CME Progress is this section with view="progress": the state,
+  // certification and board cards on a page of their own, linked from the
+  // Credentials list and from each license. Home lists only what is due, and a
+  // phone kept the cards behind an unlit toggle, so a member had no visible
+  // way to them (owner, 2026-12-16). CME Credits keeps the log; at desk width
+  // it still opens with the cards above the table.
+  const progressView = view === "progress";
+  // Set once: crossing desk width keeps open cards, and what is typed in them.
+  const [cardsOpen, setCardsOpen] = useState(() => !!isDesktop);
+  const showCompliance = progressView || cardsOpen;
+  // A license's link names its card ("CO", an NP's "TX:rn", or "board").
+  useEffect(() => {
+    if (!progressView || !focusCard) return undefined;
+    const timer = setTimeout(() => document.querySelector(`[data-cme-card="${focusCard}"]`)?.scrollIntoView({ block: "start" }), 120);
+    return () => clearTimeout(timer);
+  }, [progressView, focusCard]);
   const [showTranscript, setShowTranscript] = useState(false);
   const [transcriptAction, setTranscriptAction] = useState("share");
   const [showImport, setShowImport] = useState(false);
@@ -182,7 +195,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
     }
     if (autoViewId) onAutoViewDone?.(); else onAutoEditDone?.();
   }, [autoViewId, autoEditId, cmeItems, openEdit, onAutoViewDone, onAutoEditDone]);
-  useDeskAddShortcut(openAdd);
+  useDeskAddShortcut(progressView ? null : openAdd);
   // An "add one" deep link (Setup > CME > Add one by hand) opens the form and
   // is consumed at once; closing the form, saved or not, takes the member back
   // where they came from, as CrudSection does for every other section.
@@ -197,7 +210,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
   const liveCme = useMemo(() => (cmeItems || []).filter(x => x && !x.deleted), [cmeItems]);
   const draft = useRecordFormDraft({
     slot: "crud:cme", open: showForm, editing: editItem, form, records: liveCme,
-    plain: !autoOpen && !autoEditId && !autoViewId,
+    plain: !progressView && !autoOpen && !autoEditId && !autoViewId,
     restore: ({ editing, changed }) => {
       if (editing) openEdit(editing); else openAdd();
       setForm(f => ({ ...f, ...changed }));
@@ -497,33 +510,45 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: T.text }}>CME Credits</h2>
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: T.text }}>{progressView ? "CME Progress" : "CME Credits"}</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button onClick={() => setShowImport(true)} title="Import a CE Broker, ACCME CME Passport, PARS, or any CSV/Excel transcript" style={{
+          {!progressView && <button onClick={() => setShowImport(true)} title="Import a CE Broker, ACCME CME Passport, PARS, or any CSV/Excel transcript" style={{
             padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.border}`,
             backgroundColor: "transparent", color: T.textMuted, fontSize: 13, fontWeight: 600, cursor: "pointer",
-          }}>Import transcript</button>
+          }}>Import transcript</button>}
           <button onClick={openTranscript} disabled={transcriptBusy} title="Board-ready CME transcript PDF for a state renewal or board" style={{
             padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.border}`,
             backgroundColor: "transparent", color: T.textMuted, fontSize: 13, fontWeight: 600,
             cursor: transcriptBusy ? "wait" : "pointer", opacity: transcriptBusy ? 0.6 : 1,
           }}>{transcriptBusy ? "Building PDF" : "Transcript PDF"}</button>
-          <button onClick={() => setShowCompliance(!showCompliance)} style={{
-            padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.border}`,
-            backgroundColor: showCompliance ? T.accentGlow : "transparent",
-            color: showCompliance ? T.accent : T.textMuted, fontSize: 13, fontWeight: 600, cursor: "pointer",
-          }}>Compliance</button>
-          <button onClick={openAdd} style={{
+          {isDesktop && !progressView ? (
+            <button onClick={() => setCardsOpen(!cardsOpen)} aria-expanded={cardsOpen} style={{
+              padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.border}`,
+              backgroundColor: cardsOpen ? T.accentGlow : "transparent",
+              color: cardsOpen ? T.accent : T.textMuted, fontSize: 13, fontWeight: 600, cursor: "pointer",
+            }}>{cardsOpen ? "Hide progress" : "Show progress"}</button>
+          ) : (
+            <button onClick={() => navigate("credentials", progressView ? "cme" : "cmeProgress")} style={{
+              padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.accent}`,
+              backgroundColor: T.accentGlow, color: T.accent, fontSize: 13, fontWeight: 600, cursor: "pointer",
+            }}>{progressView ? "CME Credits" : "CME Progress"}</button>
+          )}
+          {!progressView && <button onClick={openAdd} style={{
             display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px",
             borderRadius: 12, border: "none", fontSize: 14, fontWeight: 600,
             cursor: "pointer", backgroundColor: T.accent, color: "#fff",
-          }}><PlusIcon /> Add</button>
+          }}><PlusIcon /> Add</button>}
         </div>
       </div>
 
-      <div style={{ fontSize: 13, color: T.textDim, marginBottom: 4 }}>
+      {progressView && (
+        <div style={{ fontSize: 13, color: T.textDim, marginBottom: 16, lineHeight: 1.45 }}>
+          Where each state license, board and certification stands, from the {ce} you have logged.
+        </div>
+      )}
+      {!progressView && <div style={{ fontSize: 13, color: T.textDim, marginBottom: 4 }}>
         {data.cme.length} {data.cme.length === 1 ? 'entry' : 'entries'} &middot; {totalHours} total hours
-      </div>
+      </div>}
       {/* Certificate intake by email. The hint names only addresses that have
           passed the mailbox challenge, or the account address when the
           sign-in provider verified that same mailbox: email-inbound's
@@ -534,11 +559,11 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
           every pre-existing account to forward from the one address
           guaranteed to come back "not confirmed for a CredentialDOMD
           account" with the certificate unfiled. */}
-      <div style={{ fontSize: 13, color: T.textDim, marginBottom: note ? 6 : 16, lineHeight: 1.45 }}>
+      {!progressView && <div style={{ fontSize: 13, color: T.textDim, marginBottom: note ? 6 : 16, lineHeight: 1.45 }}>
         {cmeSenders
           ? <>Forward certificate emails to <span style={{ fontWeight: 600, color: T.text }}>{CME_INBOX_ADDRESS}</span> from <span style={{ fontWeight: 600, color: T.text }}>{cmeSenders}</span></>
           : <>Forward certificate emails to <span style={{ fontWeight: 600, color: T.text }}>{CME_INBOX_ADDRESS}</span>. {CONFIRM_FIRST_SENTENCE} <span onClick={() => navigate("more", "settings")} style={{ color: T.accent, cursor: "pointer", fontWeight: 600 }}>Open Settings, Email</span>.</>}
-      </div>
+      </div>}
       {note && (
         <div style={{ fontSize: 13, color: T.accent, marginBottom: 12, padding: "8px 12px", borderRadius: 10, backgroundColor: T.accentGlow }}>{note}</div>
       )}
@@ -547,7 +572,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
       <CMEImport open={showImport} onClose={() => setShowImport(false)} requiredTopics={requiredTopics} />
       {/* The CME Passport's licence lookup and reporting are built for
           physician licences; a PA or NP never sees the panel (DESIGN 4.5). */}
-      {!appProfession && <CmePassportPanel onImport={() => setShowImport(true)} />}
+      {!progressView && !appProfession && <CmePassportPanel onImport={() => setShowImport(true)} />}
 
       {/* Transcript picker: which state renewal or board the PDF is for */}
       <Modal open={showTranscript} onClose={() => setShowTranscript(false)} title="Transcript PDF" width={460}>
@@ -591,9 +616,10 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
         const cardStyle = (borderColor) => ({
           backgroundColor: T.card, border: `1px solid ${borderColor}`,
           borderRadius: 14, padding: "16px 18px", marginBottom: isDesktop ? 0 : 10, boxShadow: T.shadow1,
+          scrollMarginTop: 76,
         });
         const stateCards = complianceData.map(({ state: st, key, compliance: comp, lic }) => (
-            <div key={key ?? st} style={cardStyle(comp.fullyCompliant ? T.success : T.border)}>
+            <div key={key ?? st} data-cme-card={key ?? st} style={cardStyle(comp.fullyCompliant ? T.success : T.border)}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -719,7 +745,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
           // from Settings → Board Specialties or a Board Certification
           // license record. Same window logic as the Home card.
           const boardCard = boardComps.length > 0 && (
-            <div style={cardStyle(T.border)}>
+            <div data-cme-card="board" style={cardStyle(T.border)}>
               <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 2 }}>Board MOC</div>
               <div style={{ fontSize: 13, color: T.textDim, marginBottom: 4 }}>Continuing certification CME for your board{boardComps.filter(b => !b.followsParent).length > 1 ? "s" : ""}</div>
               {/* Where the numbers come from (2026-12-03: a member asked the
@@ -766,7 +792,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
           );
 
           const certCard = certCards.length > 0 && (
-            <div style={cardStyle(T.border)}>
+            <div data-cme-card="board" style={cardStyle(T.border)}>
               <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 2 }}>National certification</div>
               <div style={{ fontSize: 13, color: T.textDim, marginBottom: 12 }}>{deg === "NP" ? "Continuing education for your certification" : "CME for your NCCPA certification"}</div>
               {certCards.map(c => (
@@ -791,7 +817,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
           // board-certified physicians only (https://osteopathic.org/cme/cme-faqs/).
           // A DO with no board on file gets a short prompt to add one.
           const aoaCard = deg === "DO" && !boardComps.some(b => b.source === "AOA" && !b.followsParent) && (
-            <div style={cardStyle(T.border)}>
+            <div data-cme-card="board" style={cardStyle(T.border)}>
               <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 2 }}>Board certification</div>
               <div style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.5 }}>
                 AOA CME is required only for AOA board-certified physicians. If you are board certified, add your board to track its hours and yearly steps.
@@ -829,6 +855,11 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
             );
           })();
 
+          if (![...stateCards, certCard, boardCard, aoaCard, mateCard].flat().some(Boolean)) {
+            return progressView && (
+              <EmptyState icon={"\ud83d\udcc8"} title={`No ${ce} requirements to show yet`} subtitle="Add a state license or board certification to see its requirements here." onAction={() => navigate("credentials", "licenses")} actionLabel="Open Licenses" />
+            );
+          }
           return isDesktop
             ? <div className="cmd-responsive-grid-2" style={{ marginBottom: 16 }}>{stateCards}{certCard}{boardCard}{aoaCard}{mateCard}</div>
             : <div style={{ marginBottom: 16 }}>{stateCards}{certCard}{boardCard}{aoaCard}{mateCard}</div>;
@@ -933,7 +964,7 @@ function CMESection({ onShare, autoOpen, onAutoOpenDone, onAutoEditClosed, autoV
       </Modal>
 
       {/* List */}
-      {data.cme.length === 0 ? (
+      {progressView ? null : data.cme.length === 0 ? (
         <EmptyState icon={"\ud83c\udf93"} title={`No ${ce} logged`} subtitle="Track your continuing education hours and topic compliance." onAction={openAdd} actionLabel={`Add ${ce}`} />
       ) : isDesktop ? (
         /* Desk width: the same entries as one table, grouped by the chosen

@@ -191,11 +191,11 @@ test('CME against the rules: transcript PDF, compliance cards, cycle grouping, c
     const board = body.match(/Neurological Surgery, ABMS ABNS\s*([\d.]+)\/(\d+) hrs/);
     qa.check('a Board MOC card for ABNS (from the board certification record) with a progress bar', !!board, body.match(/Board MOC[\s\S]{0,200}/)?.[0]);
     qa.check('no AOA card for an MD', !/AOA National/.test(body));
-    // The Compliance button hides and shows the cards.
-    await page.getByRole('button', { name: 'Compliance', exact: true }).click();
+    // The progress button hides and shows the cards.
+    await page.getByRole('button', { name: 'Hide progress', exact: true }).click();
     const hidden = !(await complianceCard(page, 'OH'));
-    await page.getByRole('button', { name: 'Compliance', exact: true }).click();
-    qa.check('"Compliance" hides the cards and shows them again', hidden && !!(await complianceCard(page, 'OH')));
+    await page.getByRole('button', { name: 'Show progress', exact: true }).click();
+    qa.check('"Hide progress" hides the cards and shows them again', hidden && !!(await complianceCard(page, 'OH')));
     // Find CME Courses (total not met) and the topic's Find button.
     await page.getByRole('button', { name: /Find CME Courses/ }).first().click();
     qa.check('"Find CME Courses" opens Find CME', await page.getByRole('heading', { name: 'Find CME Courses' }).waitFor({ timeout: 10000 }).then(() => true, () => false));

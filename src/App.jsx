@@ -122,7 +122,7 @@ import CmeReviewSummary from "./components/shared/CmeReviewSummary";
 import { cmeReviewSummary, cmeAssessmentLabel, totalHoursLabel, topicRecordLabel, needsPriorCompletionReview, PRIOR_COMPLETION_NOTE, rollingWindowLabel, appCardTitle, appRenewalLine, anchoredRenewalLine, certificationMetLine, mateStatusText } from "./utils/cmePresentation";
 import { complianceFor, complianceListFor, standingScore, cardWindowNotes, splitByCycle, alertingStates, resolvePendingLicense, undatedLicenseOnFile, cmeTopics } from "./utils/compliance";
 import { topicTags, stillCountingTopics } from "./utils/cmeCore.js";
-import { isPracticeLicense, isAdvancedPractice } from "./constants/professions";
+import { licenseKindOf, isPracticeLicense, isAdvancedPractice } from "./constants/professions";
 import { getEducationTypes } from "./constants/credentialTypes";
 import { professionMismatches } from "./utils/professionReview";
 import { generateAlerts, activeAckFor } from "./utils/notifications";
@@ -1222,7 +1222,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
   /* ─── HOME PAGE ──────────────────────────────────────────── */
   const openFromSearch = (sec, id, dest) => {
     // A board step is not a record: its board card on the CME page lists it.
-    if (sec.key === "boardSteps" || sec.key === "stateDeadlines") { setTab("credentials"); setSubPage("cme"); return; }
+    if (sec.key === "boardSteps" || sec.key === "stateDeadlines") { setTab("credentials"); setSubPage("cmeProgress"); return; }
     if (sec.tab === "credentials") { setTab("credentials"); setSubPage(dest || sec.sub); setAutoEditTarget({ sec: sec.key, id }); return; }
     if (sec.tab === "documents") { setTab("documents"); setSubPage(null); return; }
     if (sec.tab === "locum") { setLocumSeed({ sub: sec.sub, id }); setTab("locum"); setSubPage(sec.sub); return; }
@@ -1355,7 +1355,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
             : days === 0 ? "expires today" : `${days} day${days === 1 ? "" : "s"} left`;
           const color = item.needsConfirmation ? T.textMuted : days != null && days < 0 ? T.danger : T.warning;
           const go = () => {
-            if (isCme && item.kind === "cert") { setTab("credentials"); setSubPage("cme"); return; }
+            if (isCme && item.kind === "cert") { setTab("credentials"); setSubPage("cmeProgress:board"); return; }
             if (isCme) { reviewCmeState(item.state, item.kind); return; }
             setTab("credentials"); setSubPage(item._rail || item._sec);
             setAutoEditTarget({ sec: item._sec, id: item.id, focus: "expirationDate", mode: "edit" });
@@ -1395,7 +1395,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
       }}>
         {heroGlow}
         <div className="cmd-ring-animated">
-          <ComplianceRing percent={compliancePercent} size={120} stroke={9} label="Tracked standing" pending={cmeSummary.confirmation.length > 0} />
+          <ComplianceRing percent={compliancePercent} size={120} stroke={9} label="Tracked standing" pending={cmeSummary.confirmation.length > 0} overdue={standing.needsAction.some(x => x.days != null && x.days < 0)} />
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -1454,7 +1454,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
       }}>
         {heroGlow}
         <div className="cmd-ring-animated" style={{ flexShrink: 0 }}>
-          <ComplianceRing percent={compliancePercent} size={136} stroke={10} label="Tracked standing" pending={cmeSummary.confirmation.length > 0} />
+          <ComplianceRing percent={compliancePercent} size={136} stroke={10} label="Tracked standing" pending={cmeSummary.confirmation.length > 0} overdue={standing.needsAction.some(x => x.days != null && x.days < 0)} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "grid", gap: 10, gridTemplateColumns: hasActionColumn ? "repeat(auto-fit, minmax(120px, 1fr))" : "repeat(4, 1fr)" }}>
@@ -2584,6 +2584,8 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
       { id: "insurance", label: "Insurance", icon: "\ud83d\udee1\ufe0f", count: data.insurance.length, pro: true },
     ]},
     { title: "Continuing Education", items: [
+      // First on the phone list too, which otherwise sinks items with no count.
+      { id: "cmeProgress", label: "CME Progress", icon: "\ud83d\udcc8", note: "By state license, board and certification", pin: true },
       { id: "cme", label: "CME Credits", icon: "\ud83c\udf93", count: data.cme.length },
       { id: "findCme", label: "Find CME", icon: "\ud83d\udd17", accent: true },
     ]},
@@ -2619,6 +2621,29 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
       { id: "newCategory", label: "New category", icon: "\u2795" },
     ]},
   ];
+
+  // A license or board certification's own link to its card on CME Progress,
+  // only where that card exists. An NP's RN and APRN cards are told apart.
+  const cmeProgressLink = (item) => {
+    if (isInactive(item)) return null;
+    const board = /board cert/i.test(item.type || "");
+    let card = null;
+    if (board) {
+      if (!boardComps.some(b => !b.followsParent)) return null;
+    } else {
+      if (!item.state || !licenseTypeTab(data.settings.degreeType).match(item)) return null;
+      const cards = stateComps.filter(x => x.st === item.state);
+      card = cards.find(x => x.lic?.id === item.id) || cards.find(x => x.kind === licenseKindOf(item.type)) || cards[0];
+      if (!card) return null;
+    }
+    const name = board ? "Board CME" : card.kind === "rn" ? `${card.st} RN CE` : card.kind === "aprn" ? `${card.st} APRN CE` : `${card.st} CME`;
+    return (
+      <button type="button" onClick={(e) => { e.stopPropagation(); setSubPage(`cmeProgress:${board ? "board" : card.key ?? card.st}`); }} style={{
+        minHeight: 44, padding: "4px 0", border: "none", background: "none", cursor: "pointer",
+        color: T.accent, fontSize: 13, fontWeight: 700, fontFamily: "inherit", textAlign: "left",
+      }}>{name} progress {"\u203a"}</button>
+    );
+  };
 
   const renderCredSection = (sub) => {
     // Device only (ticket d49088c7): its own screen, not a CrudSection, so no
@@ -2737,10 +2762,11 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
           { key: "dea", label: "DEA / CSR", match: i => /dea|controlled substance/i.test(i.type || "") },
           { key: "board", label: "Board Certs", match: i => /board/i.test(i.type || "") },
           { key: "life", label: "Life Support", match: i => /\b(bls|acls|atls|pals|nrp)\b|life support/i.test(i.type || "") },
-        ]} items={data.licenses} {...crud("licenses")} onShare={openShare} emptyIcon={"\ud83e\udea3"} emptyTitle="No licenses" emptySub={data.settings.degreeType === "PA" ? "Add your physician assistant license, DEA, and certifications." : data.settings.degreeType === "NP" ? "Add your APRN and RN licenses, DEA, and certifications." : data.settings.degreeType ? "Add your medical licenses, DEA, and certifications." : "Add your licenses, DEA, and certifications."} fields={licenseFields({ degreeType: data.settings.degreeType, records: data.licenses, physicianName: data.settings.name })} prefillItem={licenseDraft} onPrefillDone={() => setLicenseDraft(null)} renderExtra={item => <><RenewalInfo item={item} /><CsrRuleNote item={item} />{/medical license/i.test(item.type || "") && !isInactive(item) && <StateCsrPrompt state={item.state} />}<RecordQuestions item={item} /></>} />
+        ]} items={data.licenses} {...crud("licenses")} onShare={openShare} emptyIcon={"\ud83e\udea3"} emptyTitle="No licenses" emptySub={data.settings.degreeType === "PA" ? "Add your physician assistant license, DEA, and certifications." : data.settings.degreeType === "NP" ? "Add your APRN and RN licenses, DEA, and certifications." : data.settings.degreeType ? "Add your medical licenses, DEA, and certifications." : "Add your licenses, DEA, and certifications."} fields={licenseFields({ degreeType: data.settings.degreeType, records: data.licenses, physicianName: data.settings.name })} prefillItem={licenseDraft} onPrefillDone={() => setLicenseDraft(null)} renderExtra={item => <><RenewalInfo item={item} />{cmeProgressLink(item)}<CsrRuleNote item={item} />{/medical license/i.test(item.type || "") && !isInactive(item) && <StateCsrPrompt state={item.state} />}<RecordQuestions item={item} /></>} />
       </>);
     }
     if (sub === "cme") return <CMESection onShare={openShare} {...crudTarget("cme")} />;
+    if (sub === "cmeProgress" || sub?.startsWith("cmeProgress:")) return <CMESection key="cmeProgress" view="progress" focusCard={sub.slice("cmeProgress:".length)} onShare={openShare} />;
     if (sub === "findCme") return <CMEResourcesSection />;
     if (sub === "matrix") return <MultiStateMatrix onAddLicense={() => openAddIn("licenses")} />;
     if (sub?.startsWith("findCme:")) return <CMEResourcesSection initialTopicFilter={sub.split(":")[1]} />;
@@ -2868,7 +2894,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
   const renderCredentials = () => {
     const section = renderCredSection(subPage);
     const deskSub = subPage || "licenses";
-    const activeRailId = deskSub.startsWith("findCme:") ? "findCme" : deskSub;
+    const activeRailId = /^(findCme|cmeProgress):/.test(deskSub) ? deskSub.split(":")[0] : deskSub;
     // Keep the active section under the same parent when the viewport changes.
     // Moving it between desktop and phone trees discards open editors and drafts.
     return (
@@ -2937,7 +2963,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
             <span style={{ color: T.textDim, fontSize: 18 }}>{"\u203a"}</span>
           </button>
           {credGroups.map(group => {
-            const sorted = [...group.items].sort((a, b) => ((b.count || 0) > 0 ? 1 : 0) - ((a.count || 0) > 0 ? 1 : 0));
+            const sorted = [...group.items].sort((a, b) => (b.pin || (b.count || 0) > 0 ? 1 : 0) - (a.pin || (a.count || 0) > 0 ? 1 : 0));
             return (
               <div key={group.title}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: T.textDim, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 6, paddingLeft: 2 }}>{group.title}</div>
@@ -2963,7 +2989,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
                             ? <div style={{ fontSize: 12, color: "#10b981", fontWeight: 600 }}>Pro feature. Upgrade to unlock</div>
                             : p.count !== undefined
                               ? <div style={{ fontSize: 13, color: T.textDim }}>{p.count} item{p.count !== 1 ? "s" : ""}</div>
-                              : p.accent && <div style={{ fontSize: 13, color: T.textMuted }}>Browse accredited CME providers</div>
+                              : (p.note || p.accent) && <div style={{ fontSize: 13, color: p.note ? T.textDim : T.textMuted }}>{p.note || "Browse accredited CME providers"}</div>
                           }
                         </div>
                         {!locked && hasUrgent > 0 && <span style={{ backgroundColor: T.danger, color: "#fff", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>{hasUrgent}</span>}
@@ -3277,7 +3303,7 @@ function AppInner({ tab, setTab, subPage, setSubPage, navRecord, deepLink = "", 
   // Rail-reachable Credentials sections need no Back at desk width: the rail
   // itself is the way around. Phone behavior is exactly as before.
   const railIds = new Set(credGroups.flatMap(g => g.items.map(p => p.id)));
-  const railReachable = !!subPage && (railIds.has(subPage) || subPage.startsWith("findCme:"));
+  const railReachable = !!subPage && (railIds.has(subPage) || /^(findCme|cmeProgress):/.test(subPage));
   const showBack = (tab === "credentials" && subPage && !(isDesktop && railReachable)) || (tab === "more" && subPage);
 
   // Bottom-nav slot 4 is always Practice. It used to fall back to a "Team"

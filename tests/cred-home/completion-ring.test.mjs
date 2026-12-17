@@ -2,18 +2,21 @@
 // a stylesheet animation ending at stroke-dashoffset 0 (fill-mode both)
 // outranked the arc's inline offset, so every ring drew complete. The arc
 // must cover only its percent, and its color must follow the percent:
-// green when complete, yellow above 50, red at 50 and below.
+// greens from 90 up, lime from 75, yellow above 50, red at 50 and below
+// (owner, 2026-12-16: yellow means caution, and 97% is nearly done).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { mountComponent } from '../component-harness.mjs';
+import * as progressTone from '../../src/utils/progressTone.js';
 
-const GREEN = '#10b981', YELLOW = '#f59e0b', RED = '#ef4444';
+const GREEN = '#10b981', NEARLY = '#22c55e', LIME = '#84cc16', YELLOW = '#f59e0b', RED = '#ef4444';
 
 async function ring(props) {
   const r = await mountComponent('src/components/shared/ComplianceRing.jsx', {
     app: { theme: { text: 'ink', textMuted: 'gray', input: 'track' } },
+    modules: { progressTone },
     props: { size: 120, stroke: 9, label: 'Tracked standing', ...props },
     globals: { performance: { now: () => 0 }, requestAnimationFrame: fn => { fn(10_000); return 1; }, cancelAnimationFrame() {} },
   });
@@ -37,15 +40,22 @@ test('the arc length follows the percent shown', async () => {
   }
 });
 
-test('green only when complete, yellow above 50, red at 50 and below', async () => {
-  const cases = [[100, GREEN], [99, YELLOW], [89, YELLOW], [51, YELLOW], [50, RED], [20, RED], [0, RED]];
+test('the app green only when complete, greener on the way up, yellow above 50, red at 50 and below', async () => {
+  const cases = [[100, GREEN], [99, NEARLY], [97, NEARLY], [90, NEARLY], [89, LIME], [75, LIME], [74, YELLOW], [51, YELLOW], [50, RED], [20, RED], [0, RED]];
   for (const [percent, color] of cases) assert.equal((await ring({ percent })).color, color, `${percent}%`);
 });
 
 test('open CME questions keep the percent color but never show a complete ring green', async () => {
-  assert.equal((await ring({ percent: 89, pending: true })).color, YELLOW, 'the ticket case: 89% with CME questions open');
+  assert.equal((await ring({ percent: 89, pending: true })).color, LIME, 'the ticket case: 89% with CME questions open');
+  assert.equal((await ring({ percent: 97, pending: true })).color, LIME, 'no step back at 100');
   assert.equal((await ring({ percent: 40, pending: true })).color, RED);
-  assert.equal((await ring({ percent: 100, pending: true })).color, YELLOW, 'unanswered questions are never an all-clear');
+  assert.equal((await ring({ percent: 100, pending: true })).color, LIME, 'unanswered questions are never an all-clear');
+});
+
+test('anything already expired keeps the ring out of the greens', async () => {
+  for (const [percent, color] of [[97, YELLOW], [80, YELLOW], [50, RED]]) assert.equal((await ring({ percent, overdue: true })).color, color, `${percent}%`);
+  const app = readFileSync(fileURLToPath(new URL('../../src/App.jsx', import.meta.url)), 'utf8');
+  assert.equal(app.split('overdue={standing.needsAction.some(x => x.days != null && x.days < 0)}').length - 1, 2, 'both heroes pass it');
 });
 
 // No stylesheet may animate or set the ring's dash offset: a CSS animation

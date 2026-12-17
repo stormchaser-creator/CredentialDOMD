@@ -1,5 +1,6 @@
 import { memo, useEffect, useState, useRef, useId } from "react";
 import { useApp } from "../../context/AppContext";
+import { progressTone } from "../../utils/progressTone";
 
 /**
  * Circular SVG progress ring — hero metric for the dashboard.
@@ -8,8 +9,9 @@ import { useApp } from "../../context/AppContext";
  * @param {number} stroke — stroke width (default 10)
  * @param {string} label — text below the number (default "Compliant")
  * @param {boolean} pending — CME questions remain: noted in the spoken text, and a complete ring is not shown green
+ * @param {boolean} overdue — something is already expired: the ring never shows green
  */
-function ComplianceRing({ percent = 0, size = 140, stroke = 10, label = "Compliant", pending = false }) {
+function ComplianceRing({ percent = 0, size = 140, stroke = 10, label = "Compliant", pending = false, overdue = false }) {
   const { theme: T } = useApp();
   const [animatedPercent, setAnimatedPercent] = useState(0);
   const [displayNum, setDisplayNum] = useState(0);
@@ -46,14 +48,10 @@ function ComplianceRing({ percent = 0, size = 140, stroke = 10, label = "Complia
     return () => cancelAnimationFrame(rafRef.current);
   }, [safePercent]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Arc color by percentage: green only when complete, yellow above 50,
-  // red at 50 and below. Unanswered CME questions are never an all-clear,
-  // so a complete ring stays yellow while they remain. Neutral only when
-  // there is no number to show.
-  const neutral = !Number.isFinite(percent);
-  const complete = safePercent >= 100 && !pending;
-  const gradStart = neutral ? T.textMuted : complete ? "#10b981" : safePercent > 50 ? "#f59e0b" : "#ef4444";
-  const gradEnd   = neutral ? T.textMuted : complete ? "#34d399" : safePercent > 50 ? "#fbbf24" : "#f87171";
+  // Arc color by percentage (progressTone). Neutral only when there is no
+  // number to show.
+  const [gradStart, gradEnd] = !Number.isFinite(percent) ? [T.textMuted, T.textMuted]
+    : progressTone(safePercent, { done: safePercent >= 100, open: pending, overdue });
   const trackColor = T.input;
 
   return (

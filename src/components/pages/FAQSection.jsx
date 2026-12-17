@@ -107,7 +107,7 @@ const FAQ_DATA = [
     items: [
       {
         q: "How does CME compliance tracking work?",
-        a: "The tracker compares your saved CME entries with the rules on file for your tracked states and the renewal dates used by the calculation. Open Credentials > CME Credits > Compliance to check the counted dates, categories, topics and source links. Topic tags do not prove course eligibility, and some exceptions are described in notes rather than fully calculated. A completed bar is not a board decision or a guarantee of compliance. Confirm unclear requirements with the relevant board.",
+        a: "The tracker compares your saved CME entries with the rules on file for your tracked states and the renewal dates used by the calculation. Open Credentials > CME Progress to check the counted dates, categories, topics and source links. Topic tags do not prove course eligibility, and some exceptions are described in notes rather than fully calculated. A completed bar is not a board decision or a guarantee of compliance. Confirm unclear requirements with the relevant board.",
       },
       {
         q: "What is the Find CME feature?",

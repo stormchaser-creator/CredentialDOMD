@@ -2293,9 +2293,9 @@
     "roles": [
       "full member"
     ],
-    "where": "CME Credits > 'Compliance'",
+    "where": "Credentials > CME Progress; CME Credits on a computer",
     "steps": [
-      "Tap Compliance",
+      "Open CME Progress",
       "Compare totals with the DB",
       "Tap 'Find CME' and a topic Find button"
     ],
@@ -5242,6 +5242,25 @@
       "scripts/address-history.test.mjs",
       "tests/address-history-export.test.mjs",
       "tests/address-history-sql.test.mjs"
+    ]
+  },
+  {
+    "id": "CRED-050",
+    "priority": "P1",
+    "area": "CRED",
+    "name": "CME Progress page and license links",
+    "roles": [
+      "full member"
+    ],
+    "where": "Credentials > CME Progress; Credentials > Licenses",
+    "steps": [
+      "On a phone, open Credentials and tap CME Progress",
+      "Open CME Credits from it, then Licenses",
+      "Tap a state license's CME progress link"
+    ],
+    "expected": "CME Progress lists every state, certification and board card without another tap; CME Credits keeps the log and links back; a license's link opens on its own state's card.",
+    "tests": [
+      "tests/cred-home/cme-panels-phone-1216.test.mjs"
     ]
   },
   {

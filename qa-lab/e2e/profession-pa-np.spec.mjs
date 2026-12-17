@@ -178,7 +178,7 @@ async function openCmeCompliance(page) {
   await credsP(page, 'CME Credits');
   await sleep(1200);
   if (!/Total logged/.test(await bodyText(page))) {
-    await page.getByRole('button', { name: 'Compliance', exact: true }).first().click().catch(() => {});
+    await page.getByRole('button', { name: 'CME Progress', exact: true }).first().click().catch(() => {});
     await sleep(1200);
   }
 }
