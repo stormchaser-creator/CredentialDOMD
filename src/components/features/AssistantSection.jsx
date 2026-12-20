@@ -401,8 +401,8 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
           text: meatiest.slice(0, 800),
         }];
       }
-      // open_record navigates without an approval (read-only) and becomes a
-      // small "Opened ..." card instead of an approval card.
+      // open_record needs no approval (read-only): it becomes a small card
+      // with an Open button the member taps when ready.
       const nav = (result.actions || []).find(a => a.kind === "open_record");
       let navTo = null;
       if (nav) {
@@ -421,7 +421,11 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
             ? `custom:${(records.customRecords || []).find(r => r?.id === target.id)?.categoryId || "unsorted"}`
             : target.sec.sub;
           navTo = [target.sec.tab, sub, target.id ? { sec: target.sec.key, id: target.id } : null];
-          result.actions = (result.actions || []).map(a => a.kind === "open_record" ? { ...a, done: true, summary: `Opened ${target.sec.label}${target.id ? "" : " (record not found, showing the section)"}` } : a);
+          // Not opened by itself: leaving Vera the moment she answered took
+          // the member away from the conversation (ticket: "the chat goes
+          // away, it switches to another screen"). The card carries the
+          // place and an Open button; the chat stays where it is.
+          result.actions = (result.actions || []).map(a => a.kind === "open_record" ? { ...a, done: true, nav: navTo, summary: `${target.sec.label}${target.id ? "" : " (record not found, this opens the section)"}` } : a);
         } else {
           result.actions = (result.actions || []).map(a => a.kind === "open_record" ? { ...a, dismissed: true } : a);
           result.reply = `${result.reply || ""}\n\nI could not find that record. Try the search box on Home, or tell me the exact name.`.trim();
@@ -447,8 +451,6 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
       // A packet card keeps the request this turn was working, if any, so
       // its Reply by email never answers a different one later.
       const forRequest = requestContext?.id ? { id: requestContext.id, from_addr: requestContext.from_addr || "", subject: requestContext.subject || "" } : null;
-      // Navigates once this reply is saved (the msgs effect above).
-      if (navTo) pendingNavRef.current = navTo;
       setMsgs(m => [...m, { ...modelMsg, actions: (modelMsg.actions || []).map(a => a.kind === "draft_references"
         ? { kind: "draft_references", ...resolveReferenceSelection(a, latestReferenceSelection(m)) }
         : a.kind === "send_packet" ? { ...a, request: forRequest } : a) }]);
@@ -1216,7 +1218,7 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
                 backgroundColor: T.card,
               }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: a.done ? (T.success || "#22c55e") : T.accent, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                  {a.kind === "open_record" ? "Navigation"
+                  {a.kind === "open_record" ? "Open in the app"
                     : a.kind === "feedback" ? "Feedback for the developer"
                     : a.kind === "send_packet" ? `Send packet · ${(a.docIds || []).length} documents`
                       : a.kind === "update_document" ? "File / rename a document"
@@ -1224,9 +1226,15 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
                         : a.kind === "export_data" ? `Export · ${exportLabel(a.section) || a.section} · ${a.format === "csv" ? "CSV" : "Excel"}`
                           : a.kind === "create_category" ? (a.existingCategoryId ? `Add to ${a.category?.name}` : `New category → ${a.category?.name}`)
                             : a.section === "customRecords" ? `New record → ${a.categoryName || "your category"}` : `New record → ${a.section}`}
-                  {a.done && " ✓ done"}
+                  {a.done && a.kind !== "open_record" && " ✓ done"}
                 </div>
                 <div style={{ fontSize: 13.5, color: T.text, marginTop: 3 }}>{a.summary}</div>
+                {a.kind === "open_record" && Array.isArray(a.nav) && (
+                  <button onClick={() => navigate(...a.nav)} style={{
+                    marginTop: 8, width: "100%", padding: "9px", borderRadius: 9, border: "none",
+                    backgroundColor: T.accent, color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer",
+                  }}>Open</button>
+                )}
                 {a.kind === "send_packet" && a.missing?.length > 0 && (
                   <div style={{ fontSize: 12, color: T.warning, fontWeight: 600, marginTop: 4 }}>
                     Missing from your file: {a.missing.join(" · ")}
