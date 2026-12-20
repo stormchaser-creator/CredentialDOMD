@@ -1,8 +1,8 @@
-// Vera keeps her reply when she opens a record (VERA-005). open_record
-// navigated before the reply was put in the chat. Navigating leaves Vera, so
-// the screen unmounted with the reply unsaved: back in Vera the question
-// showed "Not sent" with Try again (which asks the model again) and no
-// "Opened Licenses" card. The navigation now waits until the reply is saved.
+// Vera keeps her reply when she points to a record (VERA-005), and never
+// leaves the chat on her own (owner, 2026-12-20). open_record used to navigate
+// as soon as the reply was saved, so the member was taken off the answer
+// mid-read and the chat looked lost. Now the card carries an Open button and
+// nothing navigates until it is tapped.
 // Synthetic records only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,44 +17,38 @@ const HomeSearch = {
   searchRecords: () => [{ sec: LICENSES, hits: [LICENSE] }],
 };
 
-// What is on the device at the moment Vera navigates away: all that survives
-// the screen unmounting.
 async function askToOpen() {
   const navs = [];
-  let v;
-  v = await mountVera({
+  const v = await mountVera({
     data: { licenses: [LICENSE] },
     modules: { HomeSearch, supabase },
-    // JSON: the component runs in its own realm, and this is what the device keeps.
-    app: { navigate: (...args) => navs.push({ args: JSON.parse(JSON.stringify(args)), saved: JSON.parse(JSON.stringify(v.store.chat)) }) },
-    // The question is on screen (and saved) while the model answers.
-    turn: async () => { v.render(); return { reply: 'Here is your Colorado license.', actions: [{ kind: 'open_record', section: 'licenses', id: 'lic-1', summary: 'Open the Colorado license' }] }; },
+    app: { navigate: (...args) => navs.push(JSON.parse(JSON.stringify(args))) },
+    turn: async () => { v.render(); return { reply: 'Your Colorado license number is QA-0001. Tap Open to see it.', actions: [{ kind: 'open_record', section: 'licenses', id: 'lic-1', summary: 'Open the Colorado license' }] }; },
   });
-  await v.ask('open my Colorado license');
-  return navs;
+  await v.ask('what is my Colorado license number');
+  return { v, navs };
 }
 
-test('the reply and the done Navigation card are saved before Vera navigates to the record', async () => {
-  const navs = await askToOpen();
-  assert.equal(navs.length, 1, 'navigates once');
-  assert.deepEqual(navs[0].args, ['credentials', 'licenses', { sec: 'licenses', id: 'lic-1' }]);
-  const saved = navs[0].saved;
-  const last = saved.at(-1);
+test('Vera answers and stays on the chat: nothing navigates until Open is tapped', async () => {
+  const { v, navs } = await askToOpen();
+  assert.equal(navs.length, 0, 'the reply does not leave Vera');
+  const page = v.pageText();
+  assert.match(page, /what is my Colorado license number/);
+  assert.match(page, /QA-0001/);
+  assert.ok(v.button('Open'), 'the card has an Open button');
+  const last = v.store.chat.at(-1);
   assert.equal(last.role, 'model', 'the reply is saved under the question');
-  assert.equal(last.text, 'Here is your Colorado license.');
-  assert.deepEqual(last.actions.map(a => [a.kind, a.done, a.summary]), [['open_record', true, 'Opened Licenses']]);
-  assert.equal(saved.at(-2).role, 'user');
-  assert.ok(!saved.some(m => m.failed), 'no message is marked failed');
+  assert.deepEqual(JSON.parse(JSON.stringify(last.actions[0].navTo)), ['credentials', 'licenses', { sec: 'licenses', id: 'lic-1' }]);
+  assert.ok(!v.store.chat.some(m => m.failed), 'no message is marked failed');
 });
 
-test('back in Vera, the question has its reply and card, not "Not sent"', async () => {
-  const [{ saved }] = await askToOpen();
-  const back = await mountVera({ saved, modules: { HomeSearch, supabase } });
+test('tapping Open goes to the record; the chat is still saved with its card', async () => {
+  const { v, navs } = await askToOpen();
+  await v.button('Open').props.onClick();
+  assert.deepEqual(navs, [['credentials', 'licenses', { sec: 'licenses', id: 'lic-1' }]]);
+  const back = await mountVera({ saved: v.store.chat, modules: { HomeSearch, supabase } });
   const page = back.pageText();
-  assert.match(page, /open my Colorado license/);
-  assert.match(page, /Here is your Colorado license\./);
-  assert.match(page, /Navigation ✓ done/);
-  assert.match(page, /Opened Licenses/);
+  assert.match(page, /QA-0001/);
   assert.doesNotMatch(page, /Not sent/);
-  assert.equal(back.button('Try again'), undefined);
+  assert.ok(back.button('Open'), 'Open still works later');
 });

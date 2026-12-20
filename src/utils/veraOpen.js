@@ -8,12 +8,13 @@
  * Vera mid-visit (a reload of the data, the access check, the offline screen)
  * keeps the conversation in use.
  *
- * A visit keeps the conversation in one case only, "reload": the page
+ * A visit keeps the conversation in two cases, both "reload". One: the page
  * reopened straight onto Vera (iOS reloading the app after Mail, Photos or
  * the share sheet; App.jsx lastScreen) and she was in use within
  * ACTIVE_WINDOW_MS. A packet still downloading or a question waiting on the
- * profession choice is then not filed away mid-task. Coming back to Vera
- * from anywhere else, her own record card included, is a new chat.
+ * profession choice is then not filed away mid-task. Two (owner,
+ * 2026-12-20): the member tapped Open on Vera's record card and comes back
+ * within ACTIVE_WINDOW_MS. Coming back from anywhere else is a new chat.
  * A question handed to Vera on arrival (Home search, Requests) always starts
  * a new chat, so it never goes out with an older conversation as history.
  *
@@ -27,6 +28,13 @@ const session = () => { try { return globalThis.sessionStorage || null; } catch 
 const read = (store, key) => { try { return store?.getItem(key) ?? null; } catch { return null; } };
 const write = (store, key, value) => { try { store?.setItem(key, value); } catch { /* unavailable */ } };
 
+export const VERA_HANDOFF_KEY = "credentialdomd-vera-handoff";
+
+/** Stamped when Vera's Open button leaves her for a record. */
+export function markVeraHandoff(now = Date.now(), store = session()) {
+  write(store, VERA_HANDOFF_KEY, String(now));
+}
+
 /** Stamped whenever Vera's conversation is saved. */
 export function markVeraActive(now = Date.now(), store = session()) {
   write(store, VERA_ACTIVE_KEY, String(now));
@@ -39,7 +47,13 @@ export function markVeraActive(now = Date.now(), store = session()) {
  */
 export function veraArrival({ toVera, fromVera, first }, now = Date.now(), store = session()) {
   if (!toVera || fromVera) return null;
-  if (!first) return "open";
+  if (!first) {
+    // Back from a record Vera's own Open button showed: the same chat
+    // (owner, 2026-12-20). The mark is used once.
+    const handoff = Number(read(store, VERA_HANDOFF_KEY));
+    if (handoff > 0) write(store, VERA_HANDOFF_KEY, "");
+    return Number.isFinite(handoff) && handoff > 0 && now - handoff < ACTIVE_WINDOW_MS ? "reload" : "open";
+  }
   const active = Number(read(store, VERA_ACTIVE_KEY));
   return Number.isFinite(active) && active > 0 && now - active < ACTIVE_WINDOW_MS ? "reload" : "open";
 }
