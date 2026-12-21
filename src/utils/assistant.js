@@ -40,6 +40,8 @@ import { SECTION_FIELDS, splitFields } from "./sectionFields.js";
 import { liveCategories, normalizeRecord, sanitizeText, categoryLabelFor } from "./customCategories.js";
 import { lifecycleOf, isDateUnknown } from "./lifecycle.js";
 import { isCurrentJob, sentDay } from "./helpers.js";
+import { callDayOf } from "./billing.js";
+import { callPeriodsOf } from "./dutyPay.js";
 // splitFields lives with SECTION_FIELDS now (pure, node-testable), and is
 // re-exported so existing imports keep working.
 export { SECTION_FIELDS, splitFields };
@@ -212,6 +214,50 @@ export function buildSnapshot(data, allTrackedStates = []) {
     .slice(0, 50)
     .map(e => ({ date: e.date, type: e.type, billedMin: e.billedMin, desc: (e.description || "").slice(0, 60), invoiced: !!e.invoiceId }));
 
+  // Every day worked, per contract (facility), from the work log and the
+  // duty-day log, so "how many days have I worked for ANMG since July 1" is
+  // counted from the dates, not refused because the 50 recent entries above
+  // do not reach back that far. Dates compacted by month: { "2026-07":
+  // [1,2,5] }. A day counts once per contract however many entries it has.
+  const workDays = (() => {
+    const contracts = data.locumContracts || [];
+    const byContract = new Map();
+    const slot = (cid) => {
+      if (!byContract.has(cid)) {
+        const c = contracts.find(x => x.id === cid);
+        byContract.set(cid, { facility: c?.facility || c?.agency || "No contract", agency: c?.agency || undefined, worked: new Set(), call: new Set() });
+      }
+      return byContract.get(cid);
+    };
+    for (const e of data.workLog || []) {
+      const day = String(callDayOf(e) || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const s = slot(e.contractId || "");
+      (e.type === "CallDay" ? s.call : s.worked).add(day);
+    }
+    for (const d of data.dutyDays || []) {
+      const day = String(d.date || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const s = slot(d.contractId || "");
+      if (d.workedDay) s.worked.add(day);
+      if (callPeriodsOf(d).length) s.call.add(day);
+    }
+    const byMonth = (set) => {
+      const out = {};
+      for (const day of [...set].sort()) (out[day.slice(0, 7)] ||= []).push(Number(day.slice(8)));
+      return out;
+    };
+    return [...byContract.entries()].map(([contractId, s]) => {
+      const any = new Set([...s.worked, ...s.call]);
+      return {
+        contractId: contractId || null, facility: s.facility, agency: s.agency,
+        totalDays: any.size, workedDays: s.worked.size, callDays: s.call.size,
+        first: [...any].sort()[0] || null, last: [...any].sort().at(-1) || null,
+        workedDates: byMonth(s.worked), callDates: byMonth(s.call),
+      };
+    }).filter(x => x.totalDays);
+  })();
+
   return {
     today,
     physician: {
@@ -256,10 +302,11 @@ export function buildSnapshot(data, allTrackedStates = []) {
         ...(x.customFields?.[PHARMACOLOGY_HOURS_FIELD] != null && x.customFields[PHARMACOLOGY_HOURS_FIELD] !== "" ? { pharmacologyHours: x.customFields[PHARMACOLOGY_HOURS_FIELD] } : {}),
       } : {}),
     })),
-    healthRecords: short(data.healthRecords, h => ({ id: h.id, category: h.category, name: h.name, result: h.result, value: h.resultValue, expires: h.expirationDate })),
+    healthRecords: short(data.healthRecords, h => ({ id: h.id, category: h.category, type: h.type, name: h.name, given: h.dateAdministered || undefined, collected: h.collectedDate || undefined, reported: h.reportedDate || undefined, facility: h.facility || undefined, result: h.result, value: h.resultValue, expires: h.expirationDate })),
     screenings: short(data.screenings, s => ({ id: s.id, name: s.name, result: s.result, reported: s.reportDate, expires: s.expirationDate })),
     contracts: short(data.locumContracts, c => ({ id: c.id, facility: c.facility, payModel: c.payModel, dayRate: c.dayRate, stipend: c.callStipend, stipendHours: c.stipendHours, overageRate: c.overageHourlyRate, callRateGrid: c.callRateGrid, periods: c.coveragePeriods })),
     workLog: { entries: (data.workLog || []).length, unbilled: (data.workLog || []).filter(e => !e.invoiceId).length, recent: workLogRecent },
+    workDays,
     invoices: short(data.invoices, i => ({ number: i.number, total: i.totalAmount, sent: sentDay(i.sentAt) || undefined, paid: !!i.paidAt })),
     encounters: {
       count: (data.encounters || []).length,
@@ -445,7 +492,24 @@ section ("take me to UMC privileges", "open my DEA", "show the Mercy contract"),
 propose ONE open_record action with the section and the id from the snapshot (match
 abbreviations to names by their initials: UMC = University Medical Center, RMC = Regional
 Medical Center). If you cannot identify one record, pass a query and omit id.
-Say in the reply that you are opening it. Never say you cannot navigate.
+The card shows an Open button the user taps; the app never leaves this chat on its own.
+Answer what was asked first, then say the record is one tap away below. Never say you
+have opened it, and never say you cannot navigate. Only propose open_record when the user asks to see or open something,
+never as a substitute for answering a question you can answer from the snapshot.
+
+WORK DAYS: snapshot.workDays lists, per contract (facility, e.g. ANMG = Arrowhead
+Neurosurgical Medical Group), every date worked (workedDates) and on call (callDates),
+grouped by month { "YYYY-MM": [day numbers] }, from the full work log and duty log.
+To answer "how many days have I worked for X since <date>": pick the contract by
+facility or agency (match abbreviations by initials), count the dates on or after that
+date (worked and call days together unless the user asks for one kind; a date in both
+lists counts once), give the number, and show the per-month breakdown. If the year is
+not given, use the most recent such date on or before today.
+
+ANSWER FIRST: work the answer out from the snapshot yourself (count, add, compare
+dates) and give it. Do not reply that the snapshot is compact, a summary or a
+snapshot; the user does not know what that is. If a detail really is not in the
+data, say plainly what is not recorded and where in the app to add it.
 
 RULES:
 - Answer questions about the user's own data from the snapshot; if the snapshot lacks the

@@ -27,7 +27,7 @@ import { spreadsheetGuard } from "../../utils/spreadsheetGuard";
 import { isIdentityLink } from "../../utils/pausedApplicationRecords.js";
 import { shareAtHandoff, shareNotStartedMessage } from "../../utils/shareHandoff.js";
 import { isKnownDegree } from "../../constants/professions.js";
-import { decideVisit, markVeraActive, archiveTitle, unfiled, archivedIds } from "../../utils/veraOpen.js";
+import { decideVisit, markVeraActive, markVeraHandoff, archiveTitle, unfiled, archivedIds } from "../../utils/veraOpen.js";
 import { appRulesReady, loadAppRules, needsAppRules, APP_RULES_UNAVAILABLE } from "../../utils/appRules.js";
 import { alertWriteRefused } from "../../utils/limitedLaunchAccess.js";
 import ProfessionPicker from "./ProfessionPicker";
@@ -180,10 +180,6 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
   // only read what's attached to the CURRENT message, and answering questions
   // about a document from memory is how it invents things.
   const lastAttachRef = useRef(null);
-  // An open_record turn's navigation, held until its reply is on screen and
-  // saved. Navigating leaves Vera (this screen unmounts), so navigating first
-  // threw the reply away and the question came back as "Not sent".
-  const pendingNavRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -235,10 +231,8 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
       } catch { /* quota */ }
       if (msgs.length) markVeraActive();
     }
-    const go = pendingNavRef.current;
-    if (go) { pendingNavRef.current = null; navigate(...go); return; }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs, navigate, storesRead]);
+  }, [msgs, storesRead]);
   useEffect(() => () => { try { recRef.current?.stop(); } catch { /* stopped */ } }, []);
   useEffect(() => {
     if (!storesRead || archives === unchangedRef.current.archives) return;
@@ -468,7 +462,11 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
             : target.sec.sub;
           // A board step is no record to open: its board card on the CME page lists it.
           navTo = [target.sec.tab, sub, target.id && target.sec.key !== "boardSteps" ? { sec: target.sec.key, id: target.id } : null];
-          result.actions = (result.actions || []).map(a => a.kind === "open_record" ? { ...a, done: true, summary: `Opened ${target.sec.label}${target.id ? "" : " (record not found, showing the section)"}` } : a);
+          // Not opened on its own: leaving Vera as she answered took the
+          // member off her reply mid-read and the chat looked lost (owner,
+          // 2026-12-20). The card holds the destination; its Open button
+          // goes there, and coming back keeps this conversation.
+          result.actions = (result.actions || []).map(a => a.kind === "open_record" ? { ...a, navTo, summary: `${target.sec.label}${target.id ? "" : " (record not found, showing the section)"}` } : a);
         } else {
           result.actions = (result.actions || []).map(a => a.kind === "open_record" ? { ...a, dismissed: true } : a);
           result.reply = `${result.reply || ""}\n\nI could not find that record. Try the search box on Home, or tell me the exact name.`.trim();
@@ -494,8 +492,6 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
       // A packet card keeps the request this turn was working, if any, so
       // its Reply by email never answers a different one later.
       const forRequest = requestContext?.id ? { id: requestContext.id, from_addr: requestContext.from_addr || "", subject: requestContext.subject || "" } : null;
-      // Navigates once this reply is saved (the msgs effect above).
-      if (navTo) pendingNavRef.current = navTo;
       setMsgs(m => [...m, { ...modelMsg, actions: (modelMsg.actions || []).map(a => a.kind === "draft_references"
         ? { kind: "draft_references", ...resolveReferenceSelection(a, latestReferenceSelection(m)) }
         : a.kind === "send_packet" ? { ...a, request: forRequest } : a) }]);
@@ -1263,7 +1259,7 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
                 backgroundColor: T.card,
               }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: a.done ? (T.success || "#22c55e") : T.accent, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                  {a.kind === "open_record" ? "Navigation"
+                  {a.kind === "open_record" ? (a.navTo ? "Open in CredentialDOMD" : "Navigation")
                     : a.kind === "feedback" ? "Feedback for the developer"
                     : a.kind === "send_packet" ? `Send packet · ${(a.docIds || []).length} documents`
                       : a.kind === "update_document" ? "File / rename a document"
@@ -1332,7 +1328,15 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
                     )}
                   </>);
                 })()}
-                {!a.done && (() => {
+                {a.kind === "open_record" && a.navTo && (
+                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                    <button onClick={() => { markVeraHandoff(); navigate(...a.navTo); }} style={{
+                      flex: 1, minWidth: 100, padding: "9px", minHeight: isDesktop ? undefined : TAP_MIN, borderRadius: 9, border: "none",
+                      backgroundColor: T.accent, color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer",
+                    }}>Open</button>
+                  </div>
+                )}
+                {!a.done && a.kind !== "open_record" && (() => {
                   // A built-in record's card says, before Approve, what the
                   // identifier gate will keep out (splitFields, as the write).
                   const builtIn = (a.kind === "create_record" || a.kind === "update_record") && a.section !== "customRecords";
@@ -1365,7 +1369,7 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
                 {a.done && a.emailedTo && (
                   <div style={{ fontSize: 12, color: T.textMuted, marginTop: 4 }}>Emailed to {a.emailedTo}</div>
                 )}
-                {!a.done && (
+                {!a.done && a.kind !== "open_record" && (
                   <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
                     {!a.invalid && (() => {
                       const inFlight = running.has(`${m.id}:${i}`);
