@@ -6,11 +6,12 @@ import { useInputStyle } from "../shared/useInputStyle";
 import Modal from "../shared/Modal";
 import Field from "../shared/Field";
 import { supabase } from "../../lib/supabase";
-import { docAttachedLabel, docBytes, fmtBytes } from "../../utils/docLabel";
+import { docBytes, fmtBytes } from "../../utils/docLabel";
 import { isIdentityLink } from "../../utils/pausedApplicationRecords.js";
 import { scrubSsn, withDegree } from "../../utils/outgoingText.js";
 import { defaultPacketNote } from "../../utils/shareText";
 import { reportFileSpecs } from "../../utils/requestReports.js";
+import { pickerRows, groupPickerRows, requestStates, COLLAPSED_GROUPS } from "../../utils/docPicker.js";
 
 export const PACKET_FROM_ADDRESS = "docs@credentialdomd.com";
 // Fired on window after a successful send so the Requests inbox (and the
@@ -57,6 +58,9 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [query, setQuery] = useState("");
+  // Groups opened or closed by hand; the rest follow COLLAPSED_GROUPS.
+  const [toggled, setToggled] = useState(() => new Set());
 
   const physicianName = (data.settings?.name || "").trim();
   const degree = (data.settings?.degreeType || "").trim();
@@ -86,17 +90,21 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
     setResult(null);
     setError(null);
     setSending(false);
+    setQuery("");
+    setToggled(new Set());
   }, [open, request?.id]);
 
-  // Pre-checked docs first, then linked docs, then the rest, newest first.
-  // A file linked to Protected Identity is never offered: those records are
-  // kept on the device and out of every share.
-  const docs = useMemo(() => {
-    const pre = new Set(initialDocIds || []);
-    const list = (data.documents || []).filter((d) => !isIdentityLink(d?.linkedTo));
-    const rank = (d) => (pre.has(d.id) ? 0 : d.linkedTo ? 1 : 2);
-    return list.sort((a, b) => rank(a) - rank(b) || String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
-  }, [data.documents, initialDocIds]);
+  // Every file but Protected Identity (kept on the device and out of every
+  // share), grouped by what it is with the request's own picks first
+  // (utils/docPicker.js). The groups are computed from what the sheet
+  // opened with, so ticking a box never moves a row.
+  const docs = useMemo(() => (data.documents || []).filter((d) => !isIdentityLink(d?.linkedTo)), [data.documents]);
+  const rows = useMemo(() => pickerRows(docs, data), [docs, data]);
+  const states = useMemo(() => requestStates(request), [request]);
+  const groups = useMemo(() => groupPickerRows(rows, { preselected: initialDocIds || [], states, query }), [rows, initialDocIds, states, query]);
+  const searchable = docs.length > 8;
+  const isOpenGroup = (key) => (query.trim() ? true : COLLAPSED_GROUPS.includes(key) ? toggled.has(key) : !toggled.has(key));
+  const flipGroup = (key) => setToggled((t) => { const n = new Set(t); if (n.has(key)) n.delete(key); else n.add(key); return n; });
 
   const chosen = docs.filter((d) => selected.has(d.id));
   // The reports the app prepared for this request (a case log, a CV:
@@ -123,7 +131,11 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
     return n;
   });
 
-  const canSend = !sending && !result?.ok && EMAIL_RE.test(to.trim()) && subject.trim() && fileCount > 0 && !!accountEmail && !!supabase;
+  // A reply to a request may go with no attachment when the note carries the
+  // answer (license numbers, an NPI); send-packet-email accepts an empty
+  // doc_ids for it. A share from a record still needs a file.
+  const textOnly = !!request && fileCount === 0 && !!text.trim();
+  const canSend = !sending && !result?.ok && EMAIL_RE.test(to.trim()) && subject.trim() && (fileCount > 0 || textOnly) && !!accountEmail && !!supabase;
 
   const send = async () => {
     if (!canSend) return;
@@ -247,30 +259,58 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
           No documents on file yet. Upload them under Files first.
         </div>
       ) : (
-        <div style={{ maxHeight: 220, overflowY: "auto", border: `1px solid ${T.border}`, borderRadius: 10, marginBottom: 8 }}>
-          {docs.map((d) => {
-            const on = selected.has(d.id);
-            const attached = docAttachedLabel(d, data);
-            return (
-              <label key={d.id} style={{
-                display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 12px",
-                borderBottom: `1px solid ${T.border}`, cursor: "pointer",
-                backgroundColor: on ? T.accentDim : "transparent",
-              }}>
-                <input type="checkbox" checked={on} onChange={() => toggle(d.id)} style={{ marginTop: 3 }} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {attached || d.name}
-                  </div>
-                  <div style={{ fontSize: 12, color: T.textDim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {attached ? `${d.name} · ` : ""}{fmtBytes(docBytes(d))}
-                    {!d.storagePath && <span style={{ color: T.warning }}> · still uploading to your account</span>}
-                  </div>
+        <>
+          {searchable && (
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search your documents"
+              placeholder="Search: DEA, North Dakota, BLS, diploma…" style={{ ...iS, marginBottom: 8 }} autoCapitalize="off" />
+          )}
+          <div style={{ maxHeight: 360, overflowY: "auto", border: `1px solid ${T.border}`, borderRadius: 10, marginBottom: 8 }}>
+            {groups.length === 0 && (
+              <div style={{ fontSize: 13.5, color: T.textDim, padding: "12px" }}>No document matches “{query.trim()}”.</div>
+            )}
+            {groups.map((g) => {
+              const openGroup = isOpenGroup(g.key);
+              const ticked = g.rows.filter((r) => selected.has(r.doc.id)).length;
+              return (
+                <div key={g.key}>
+                  <button type="button" onClick={() => flipGroup(g.key)} aria-expanded={openGroup} style={{
+                    position: "sticky", top: 0, zIndex: 1, display: "flex", alignItems: "center", gap: 8, width: "100%",
+                    minHeight: TAP_MIN, padding: "8px 12px", border: "none", borderBottom: `1px solid ${T.border}`,
+                    backgroundColor: T.card, color: g.key === "suggested" ? T.accent : T.text, cursor: "pointer",
+                    fontFamily: "inherit", textAlign: "left",
+                  }}>
+                    <span style={{ fontSize: 11, color: T.textMuted, width: 10 }}>{openGroup ? "▾" : "▸"}</span>
+                    <span style={{ flex: 1, fontSize: 12.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em" }}>{g.title}</span>
+                    <span style={{ fontSize: 12, color: ticked ? T.accent : T.textDim, fontWeight: ticked ? 700 : 400 }}>
+                      {ticked ? `${ticked} of ${g.rows.length}` : g.rows.length}
+                    </span>
+                  </button>
+                  {openGroup && g.rows.map(({ doc: d, label, sub }) => {
+                    const on = selected.has(d.id);
+                    return (
+                      <label key={d.id} style={{
+                        display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 12px",
+                        borderBottom: `1px solid ${T.border}`, cursor: "pointer",
+                        backgroundColor: on ? T.accentDim : "transparent",
+                      }}>
+                        <input type="checkbox" checked={on} onChange={() => toggle(d.id)} style={{ marginTop: 3 }} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {label}
+                          </div>
+                          <div style={{ fontSize: 12, color: T.textDim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {sub ? `${sub} · ` : ""}{fmtBytes(docBytes(d))}
+                            {!d.storagePath && <span style={{ color: T.warning }}> · still uploading to your account</span>}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
-              </label>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
       {(overFiles || overSize) && (
         <div style={{ fontSize: 12.5, color: T.danger, fontWeight: 600, marginBottom: 8 }}>
@@ -315,7 +355,7 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
               background: canSend ? "linear-gradient(135deg, #10b981, #059669)" : T.border,
               color: "#fff", fontSize: 14.5, fontWeight: 800, cursor: canSend ? "pointer" : "default",
             }}>
-              {sending ? "Sending…" : fileCount ? `Send ${fileCount} document${fileCount === 1 ? "" : "s"}` : "Send"}
+              {sending ? "Sending…" : fileCount ? `Send ${fileCount} document${fileCount === 1 ? "" : "s"}` : textOnly ? "Send reply (no attachment)" : "Send"}
             </button>
             <button onClick={onClose} disabled={sending} style={{
               padding: "13px 16px", borderRadius: 12, border: `1px solid ${T.border}`,

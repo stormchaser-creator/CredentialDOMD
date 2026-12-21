@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import * as docLabel from '../src/utils/docLabel.js';
 import * as paused from '../src/utils/pausedApplicationRecords.js';
 import * as outgoingText from '../src/utils/outgoingText.js';
+import * as docPicker from '../src/utils/docPicker.js';
 import { shareLogItem } from '../supabase/functions/_shared/requestFlow.ts';
 import { mountComponent, settle } from './component-harness.mjs';
 
@@ -24,7 +25,7 @@ async function sendFrom(props) {
   const ui = await mountComponent('src/components/features/EmailPacketModal.jsx', {
     app: { data: { settings: { name: 'Rowan Testa', degreeType: 'MD', email: 'rowan.testa@clinic.example' }, documents: [DOC] }, updateSection() {}, userIdRef: { current: 'p1' }, theme: {} },
     props: { open: true, onClose() {}, request: null, initialTo: 'casey.example@osterly-health.example', initialSubject: 'License', initialNote: 'Hello', initialDocIds: [DOC.id], ...props },
-    modules: { supabase: { supabase }, docLabel, pausedApplicationRecords: paused, outgoingText, 'react-dom': { createPortal: el => el }, useInputStyle: { useInputStyle: () => ({ fontSize: 16 }) } },
+    modules: { supabase: { supabase }, docLabel, docPicker, pausedApplicationRecords: paused, outgoingText, 'react-dom': { createPortal: el => el }, useInputStyle: { useInputStyle: () => ({ fontSize: 16 }) } },
   });
   const send = ui.nodes().find(n => n.type === 'button' && /^Send 1 document$/.test(ui.text(n)));
   assert.ok(send, 'the Send button');
