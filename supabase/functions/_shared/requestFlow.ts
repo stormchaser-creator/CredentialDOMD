@@ -45,7 +45,7 @@ import { homeScreenHint } from "./homeScreenHint.ts";
  * PREPARED_KINDS; a test keeps the two lists equal). Ticket c3f23aa8: the
  * summary used to say these "follow separately", the old multi-step flow.
  */
-export const PREPARED_REPORT_KINDS: readonly string[] = Object.freeze(["npi", "references", "work_history", "case_logs", "cv"]);
+export const PREPARED_REPORT_KINDS: readonly string[] = Object.freeze(["npi", "references", "work_history", "case_logs", "cv", "license_numbers"]);
 const isPrepared = (it: { status?: string; kind?: string }) => it.status === "report" && PREPARED_REPORT_KINDS.includes(String(it.kind ?? ""));
 /**
  * The prepared kinds the app attaches as a file (requestReports.js: case logs

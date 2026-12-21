@@ -39,7 +39,7 @@ const MAX_SENTENCE_ASKS = 6;
 
 /** Every kind classifyAsk can return, in the order its rules are tried. */
 export const KINDS = [
-  "photo_id", "headshot", "passport", "dea", "csr", "npi", "ecfmg", "usmle", "board_cert", "diploma",
+  "license_numbers", "photo_id", "headshot", "passport", "dea", "csr", "npi", "ecfmg", "usmle", "board_cert", "diploma",
   "residency_cert", "fellowship_cert", "bls", "acls", "atls", "coi_malpractice", "mmr", "hep_b",
   "varicella", "tdap", "tb", "flu", "covid", "fit_test", "drug_screen", "titers", "immunizations",
   "fingerprint", "background", "oig", "cme", "case_logs", "cv", "privileges", "references", "work_history",
@@ -54,7 +54,7 @@ export const KINDS = [
 // records when it shows the request (src/utils/requestReports.js sets
 // item.prepared), and the note then lists them as attached or writes them in;
 // only one it could not prepare still follows separately.
-const REPORT_KINDS = new Set(["case_logs", "npi", "references", "work_history", "cv"]);
+const REPORT_KINDS = new Set(["case_logs", "npi", "references", "work_history", "cv", "license_numbers"]);
 export const isReportKind = (kind) => REPORT_KINDS.has(kind);
 
 // A series is several documents: two MMR doses and a titer all answer "MMR".
@@ -203,7 +203,7 @@ const DISCLAIMER_RE = /confidential(?:ity)?\s+(?:notice|disclaimer|statement|war
 // paragraph is skipped and reading carries on below it.
 const BANNER_RE = /^\W*(?:caution|warning|external(?: email| sender| message)?|attention|notice|alert)\b.{0,40}\b(?:originated|outside|external|do not click|unless you recognize|phishing|untrusted|links or attachments)/i;
 
-const ASK_SENTENCE_RE = /\b(?:send|sending|copy|copies|need|needs|needed|require|required|requires|requirements?|provide|providing|attach|forward|documents?|documentation|missing|request|requesting|requested|submit|upload|obtain|receive|outstanding|pending|incomplete|holding\s+up|on\s+file|finali[sz]ed)\b/i;
+const ASK_SENTENCE_RE = /\b(?:send|sending|share|sharing|copy|copies|need|needs|needed|require|required|requires|requirements?|provide|providing|attach|forward|documents?|documentation|missing|request|requesting|requested|submit|upload|obtain|receive|outstanding|pending|incomplete|holding\s+up|on\s+file|finali[sz]ed)\b/i;
 const NOT_ASK_RE = /\blet (?:me|us) know\b|\bif you (?:have|need) any\b|\bquestions?\b|\bdo not hesitate\b|\bfeel free\b|\bthank(?:s| you) for\b|\b(?:i|we)(?:'ve|'ll| have| will)? (?:sent|attached|forwarded|received|send|attach|forward)\b|\battached (?:is|are|please find|you will find)\b|\bplease (?:find|see) (?:the )?attached\b|\bas requested\b|\bhere (?:is|are)\b|\bhas been (?:sent|received|submitted)\b|\bno (?:further|longer|additional)\b|\bnothing (?:is |was )?(?:missing|outstanding|needed|required|due)\b|\bdo(?:es)? not need\b|\bdon't need\b|\bnothing (?:else|further|more)\b|\bnot need(?:ed)?\b|\b(?:see|find) (?:below|the list)\b|\bbelow\b|\bas follows\b|\bthe following\b|\bhave a (?:great|good|nice)\b|\bcongrat|\bwelcome\b|\bsigned up\b|\bunsubscribe\b/i;
 
 // The form of an ask. A sentence names the documents a letter is about far
@@ -1079,7 +1079,59 @@ function appCandidates(kind, where) {
 // First match wins, so the specific goes before the general: "driver's
 // license" is a photo ID before it is a licence, "MMR titer" is MMR before it
 // is a titer, "DEA controlled substance registration" is the DEA, not a CSR.
+// "Could you share your license numbers? DEA / ND / MN if you have" asks
+// for numbers, written in the reply, not for copies of the cards. On
+// 2026-12-21 that ask read as a plain state_license, no state was read out
+// of "DEA / ND / MN" on the lines below it, and the Montana licence image
+// went in the draft. An ask that names copies, scans or images is still a
+// document ask.
+const NUMBERS_RE = /\b(?:licen[sc]e|licensure|dea|registration|csr|cds)s?\s*(?:numbers?|nos?\b|#)|\bnumbers?\s+(?:for|of|on)\s+(?:your\s+|the\s+|all\s+|each\s+)?(?:\w+\s+){0,3}(?:licen[sc]es?|dea|registrations?)\b/;
+const NUMBERS_NOT_RE = /\bcop(?:y|ies)\b|\bscan(?:s|ned)?\b|\bpdfs?\b|\bimages?\b|\bphotos?\b|\bfront and back\b/;
+
+/**
+ * The words that say which numbers a license_numbers ask wants: the ask and,
+ * in the email, the short lines right after it, up to the sign-off ("DEA",
+ * "ND", "MN if you have" each on a line of its own).
+ */
+function askContext(body, ask) {
+  const key = low(String(ask ?? "")).replace(/\s+/g, " ").trim().slice(0, 24);
+  const lines = String(body ?? "").split(/\r?\n/);
+  const at = key ? lines.findIndex((l) => low(l).replace(/\s+/g, " ").includes(key)) : -1;
+  if (at < 0) return "";
+  const out = [lines[at]];
+  for (let i = at + 1, kept = 0; i < lines.length && kept < 6; i++) {
+    const l = lines[i].trim();
+    if (!l) continue;
+    if (SIGNOFF_RE.test(l) || SIGNATURE_RE.test(l) || DISCLAIMER_RE.test(l) || l.length > 60) break;
+    out.push(l);
+    kept++;
+  }
+  return out.join("\n");
+}
+
+/**
+ * Every state named in `text`, in order: full names, and two-letter codes
+ * written in capitals as words of their own ("DEA / ND / MN"), never MD, DO
+ * or ID.
+ */
+function statesListed(text) {
+  let rest = String(text ?? "");
+  const found = [];
+  for (const [code, name] of STATE_NAMES_LONGEST_FIRST) {
+    const re = new RegExp(`\\b${name.replace(/\./g, "\\.")}\\b`, "gi");
+    rest = rest.replace(re, (m, at) => { found.push({ code, at }); return " ".repeat(m.length); });
+  }
+  for (const m of rest.matchAll(/(?:^|[\s/,;&(|])([A-Z]{2})(?=$|[\s/,;&)|.:])/g)) {
+    const code = m[1];
+    if (STATES[code] && !NOT_A_STATE_CODE.has(code)) found.push({ code, at: (m.index) + m[0].length - 2 });
+  }
+  const out = [];
+  for (const f of found.sort((a, b) => a.at - b.at)) if (!out.includes(f.code)) out.push(f.code);
+  return out;
+}
+
 const KIND_RULES = [
+  rule("license_numbers", NUMBERS_RE, NUMBERS_NOT_RE),
   // "ID" on its own is not a photo ID. "CAQH ID and password", "Tax ID
   // (W-9)" and "Medicaid ID" all read as one and the driver's licence went
   // out for each, so only the qualified forms count.
@@ -1639,6 +1691,16 @@ export function buildProposal(request, catalogue, physician, now, reading) {
       item.ruleKind = ruleKind;
       if (modelKind) item.modelKind = modelKind;
     }
+    if (c.kind === "license_numbers") {
+      // Which numbers: the states and registrations the ask names, read from
+      // its own words and the short lines after it in the email.
+      const ctx = `${model ? model[n].quote : ask}\n${askContext(body, ask)}`;
+      const states = statesListed(ctx);
+      item.states = states;
+      item.licenses = states.length > 0 || /\blicen[sc]es?\b|\blicensure\b/i.test(ctx.replace(/\bdea\s+licen[sc]es?\b/gi, ""));
+      item.dea = /\bdea\b|\bdrug enforcement\b/i.test(ctx);
+      item.npi = /\bnpi\b/i.test(ctx);
+    }
     items.push(item);
     for (const id of ids) if (!docIds.includes(id)) docIds.push(id);
     if (status !== "found") missing.push(ask);
@@ -1660,7 +1722,7 @@ export function buildProposal(request, catalogue, physician, now, reading) {
 
 // What each kind is called in a sentence to the physician.
 const KIND_NAMES = {
-  photo_id: "photo ID", headshot: "headshot", passport: "passport", dea: "DEA registration", csr: "state controlled substance registration",
+  license_numbers: "license numbers", photo_id: "photo ID", headshot: "headshot", passport: "passport", dea: "DEA registration", csr: "state controlled substance registration",
   npi: "NPI", ecfmg: "ECFMG certificate", usmle: "exam scores", board_cert: "board certificate", diploma: "diploma",
   residency_cert: "residency certificate", fellowship_cert: "fellowship certificate", bls: "BLS card", acls: "ACLS card", atls: "ATLS card",
   coi_malpractice: "malpractice certificate", mmr: "MMR record", hep_b: "hepatitis B record", varicella: "varicella record", tdap: "Tdap record",

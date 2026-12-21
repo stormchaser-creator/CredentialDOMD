@@ -163,7 +163,7 @@ An ask is something the sender asks the PHYSICIAN to do or send. For each ask, q
 - something the sender or someone else will do;
 - a document that is attached, enclosed or already provided (the attachment itself is not an ask; an ask written in its words can be);
 - a signature: a name, title, degree, phone number or address under or instead of a message. An email whose body is only a signature, with a certificate, transcript or other credential attached, asks for nothing: it is a delivery of that document.
-Set who to "physician" only when the physician must act; "sender" when the sender will act; "someone_else" otherwise. Choose the kind that names the document asked for, or "unknown" when none fits. When the email asks for nothing, asks is empty.
+Set who to "physician" only when the physician must act; "sender" when the sender will act; "someone_else" otherwise. Choose the kind that names the document asked for, or "unknown" when none fits. When the sender asks for license, DEA or registration numbers rather than copies, the kind is "license_numbers", and the quote keeps the states or registrations listed with it (on the lines after it too). When the email asks for nothing, asks is empty.
 
 For every attachment listed, give its role:
 - credential_for_physician: the physician's own credential or record to keep (licence, certificate, approval letter, card, policy declaration);

@@ -1,4 +1,4 @@
-import { buildProposal, catalogueFromRows, PROPOSAL_VERSION } from "./requestPacket.js";
+import { buildProposal, catalogueFromRows, classifyAsk, PROPOSAL_VERSION } from "./requestPacket.js";
 import { docMime, INBOX_DOC_TYPES as INBOX_TYPES } from "./inboxDocs.js";
 
 // Proposals the server did not make, or made against a file that has since
@@ -79,7 +79,25 @@ const isOpen = (r) => !!r && (r.status === undefined || r.status === null || r.s
  * "nothing on file", wrote it back with a fresh proposal_at, and every other
  * device then showed the credentialer's request as unanswerable.
  */
-export function staleRequests(rows, documents) {
+/**
+ * Whether today's rules read any ask of `p` as another kind than the rules
+ * read it when the proposal was built. A request that arrived before the
+ * rules learned a kind keeps the old reading otherwise: on 2026-12-21 "Could
+ * you share your license numbers? DEA / ND / MN if you have" was stored as a
+ * state_license ask with the Montana licence image, and the rules that read
+ * it as license_numbers only run on a rebuild.
+ */
+function readsDifferentlyNow(p, degreeType) {
+  for (const it of Array.isArray(p.items) ? p.items : []) {
+    if (!it || typeof it !== "object" || typeof it.ask !== "string" || !it.ask) continue;
+    const then = typeof it.ruleKind === "string" ? it.ruleKind : (p.source === "model" ? null : it.kind);
+    if (!then) continue;
+    if (classifyAsk(it.ask, { degreeType }).kind !== then) return true;
+  }
+  return false;
+}
+
+export function staleRequests(rows, documents, { degreeType } = {}) {
   const list = Array.isArray(rows) ? rows : [];
   const newestAt = newestDocTime(documents);
   const onFile = new Set((documents || []).map((d) => String(d?.id)));
@@ -97,6 +115,7 @@ export function staleRequests(rows, documents) {
     // you meant by" into its note; it is rebuilt by today's rules once this
     // device can see the file.
     if ((Number(p.v) || 0) < PROPOSAL_VERSION) return true;
+    if (readsDifferentlyNow(p, degreeType)) return true;
     const ids = Array.isArray(p.docIds) ? p.docIds : [];
     return ids.some((id) => !onFile.has(String(id)));
   });
@@ -138,7 +157,7 @@ export function modelReading(proposal) {
 export function buildClientProposals(rows, data, { now } = {}) {
   const out = {};
   const d = data || {};
-  const stale = staleRequests(rows, d.documents);
+  const stale = staleRequests(rows, d.documents, { degreeType: d.settings?.degreeType });
   if (!stale.length) return out;
   let catalogue;
   try {

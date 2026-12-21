@@ -5,6 +5,7 @@ import { withDegree } from "./outgoingText.js";
 import { isCurrentJob } from "./helpers.js";
 import { buildCvContent } from "./cvContent.js";
 import { professionCopy } from "../constants/professionCopy.js";
+import { STATE_NAMES } from "../constants/states.js";
 import { noteForSelection } from "./requestPacket.js";
 
 /**
@@ -34,6 +35,12 @@ import { noteForSelection } from "./requestPacket.js";
  *                 the range the ask states ("from 01/2026 to present" is Jan
  *                 1 2026 through today; no range is every case), attached
  *   cv            the Clinical CV PDF (cvPdf.js buildCvPdf), attached
+ *   license_numbers  the medical licence and DEA numbers the ask names
+ *                 (item.states, item.licenses, item.dea, item.npi, read by
+ *                 requestPacket.js from the ask and the lines after it),
+ *                 written into the note, with each named state that has no
+ *                 licence on file said plainly (2026-12-21: "DEA / ND / MN
+ *                 if you have" got the Montana licence image instead)
  *
  * Nothing here is stored. The prepared proposal is computed from the
  * records each time the screen draws (hooks/useRequestProposals.js), so an
@@ -295,7 +302,70 @@ function prepareCv(data) {
   return { prepared: { how: "file", file: "cv", label: "CV" } };
 }
 
+const DEA_RE = /\bdea\b|drug enforcement/i;
+const NOT_MEDICAL_RE = /\bdea\b|drug enforcement|controlled|\bcsr\b|\bcds\b|driver|board|fluoroscop|x-?ray|radiation|\bacls\b|\bbls\b|\bpals\b|\batls\b/i;
+const stateOf = (r) => {
+  const s = clean(r?.state).toUpperCase();
+  if (STATE_NAMES[s]) return s;
+  const byName = Object.entries(STATE_NAMES).find(([, n]) => n.toUpperCase() === s);
+  return byName ? byName[0] : "";
+};
+const stateName = (code) => STATE_NAMES[code] || code;
+
+/** The record in force first: not expired, then the latest expiration. */
+function bestOf(list, today) {
+  const live = (r) => !clean(r.expirationDate) || clean(r.expirationDate).slice(0, 10) >= today;
+  return [...list].sort((a, b) => (live(b) - live(a)) || clean(b.expirationDate).localeCompare(clean(a.expirationDate)))[0] || null;
+}
+
+function numberLine(r, label, today) {
+  const exp = clean(r.expirationDate).slice(0, 10);
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(exp) ? (exp < today ? `, expired ${longDay(exp)}` : `, expires ${longDay(exp)}`) : "";
+  return `- ${label}: ${clean(r.licenseNumber || r.number)}${when}`;
+}
+
+function prepareLicenseNumbers(data, item, now) {
+  const today = todayOf(now);
+  const all = (Array.isArray(data?.licenses) ? data.licenses : []).filter((r) => r && typeof r === "object" && !r.supersededBy);
+  const typeOf = (r) => `${clean(r.type)} ${clean(r.name)}`;
+  const medical = all.filter((r) => /licen[sc]e|licensure/i.test(typeOf(r)) && !NOT_MEDICAL_RE.test(typeOf(r)) && stateOf(r));
+  const deas = all.filter((r) => DEA_RE.test(typeOf(r)));
+  const live = (r) => !clean(r.expirationDate) || clean(r.expirationDate).slice(0, 10) >= today;
+  const named = Array.isArray(item?.states) ? item.states.filter((c) => STATE_NAMES[c]) : [];
+  const wantMedical = item?.licenses !== false && (item?.licenses || named.length || !item?.dea);
+  const lines = [];
+  const noNumber = [];
+  const add = (r, label) => { if (clean(r.licenseNumber || r.number)) lines.push(numberLine(r, label, today)); else noNumber.push(label); };
+  if (wantMedical) {
+    const states = named.length ? named : [...new Set(medical.filter(live).map(stateOf))];
+    for (const code of states) {
+      const r = bestOf(medical.filter((x) => stateOf(x) === code), today);
+      if (r) add(r, `${clean(r.type) || "Medical license"}, ${stateName(code)}`);
+      else lines.push(`- ${stateName(code)}: I do not hold a ${stateName(code)} license.`);
+    }
+  }
+  if (item?.dea) {
+    let pickFrom = named.length ? deas.filter((r) => named.includes(stateOf(r))) : [];
+    if (!pickFrom.length) pickFrom = deas.filter(live);
+    const byState = new Map();
+    for (const r of pickFrom) {
+      const k = stateOf(r) || "";
+      byState.set(k, bestOf([...(byState.has(k) ? [byState.get(k)] : []), r], today));
+    }
+    for (const [code, r] of byState) add(r, `DEA registration${code ? `, ${stateName(code)}` : ""}`);
+    if (!byState.size) lines.push("- DEA registration: none on file.");
+  }
+  if (item?.npi) {
+    const npi = clean(data?.settings?.npi).replace(/[\s-]/g, "");
+    if (/^\d{10}$/.test(npi)) lines.push(`- NPI: ${npi}`);
+  }
+  if (noNumber.length) return { why: `No number saved for: ${noNumber.join("; ")}. Add it under Licenses and it goes in the reply.` };
+  if (!lines.length) return { why: "No licenses saved in the app. Add them under Licenses and their numbers go in the reply." };
+  return { prepared: { how: "text", text: ["License numbers:", ...lines].join("\n"), count: lines.length } };
+}
+
 const PREPARERS = {
+  license_numbers: (data, item, now) => prepareLicenseNumbers(data, item, now),
   npi: (data) => prepareNpi(data),
   references: (data) => prepareReferences(data),
   work_history: (data) => prepareWorkHistory(data),
