@@ -6,7 +6,7 @@ import { useInputStyle } from "../shared/useInputStyle";
 import Modal from "../shared/Modal";
 import Field from "../shared/Field";
 import { supabase } from "../../lib/supabase";
-import { docAttachedLabel, docBytes, fmtBytes } from "../../utils/docLabel";
+import { docAttachedLabel, docBytes, fmtBytes, docPickerSections, docGroupKey, DOC_SORTS } from "../../utils/docLabel";
 import { isIdentityLink } from "../../utils/pausedApplicationRecords.js";
 import { scrubSsn, withDegree } from "../../utils/outgoingText.js";
 import { defaultPacketNote } from "../../utils/shareText";
@@ -57,6 +57,11 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  // The document list: 80+ files is a wall without these. Groups start
+  // closed except the ones holding a pre-checked file; a search opens all.
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("type");
+  const [openGroups, setOpenGroups] = useState(() => new Set());
 
   const physicianName = (data.settings?.name || "").trim();
   const degree = (data.settings?.degreeType || "").trim();
@@ -73,7 +78,7 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
   // The subject goes to a third party: it names only the profession the
   // member chose ("your physician assistant"), never one they did not.
   const memberNoun = degree === "PA" ? "physician assistant" : degree === "NP" ? "nurse practitioner" : degree === "MD" || degree === "DO" ? "physician" : "clinician";
-  prefillRef.current = { request, initialDocIds, initialNote, initialSubject, initialTo, physicianName, memberNoun, settings: data.settings };
+  prefillRef.current = { request, initialDocIds, initialNote, initialSubject, initialTo, physicianName, memberNoun, settings: data.settings, documents: data.documents };
   useEffect(() => {
     if (!open) return;
     const p = prefillRef.current;
@@ -83,6 +88,10 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
     // The default note greets and signs off (it was one bare sentence).
     setText(p.initialNote || defaultPacketNote(p.settings));
     setSelected(new Set((p.initialDocIds || []).filter(Boolean)));
+    setQuery("");
+    setSort("type");
+    const pre = new Set((p.initialDocIds || []).filter(Boolean));
+    setOpenGroups(new Set((p.documents || []).filter((d) => pre.has(d.id)).map(docGroupKey)));
     setResult(null);
     setError(null);
     setSending(false);
@@ -99,6 +108,13 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
   }, [data.documents, initialDocIds]);
 
   const chosen = docs.filter((d) => selected.has(d.id));
+  const sections = useMemo(() => docPickerSections(docs, { data, sort, query }), [docs, data, sort, query]);
+  const searching = query.trim().length > 0;
+  const toggleGroup = (key) => setOpenGroups((s) => {
+    const n = new Set(s);
+    if (n.has(key)) n.delete(key); else n.add(key);
+    return n;
+  });
   // The reports the app prepared for this request (a case log, a CV:
   // utils/requestReports.js), opened from the request's Review in full with
   // the note that names them. They go with the send as report_files, built
@@ -247,30 +263,80 @@ function EmailPacketModal({ open, onClose, request, initialDocIds, initialNote, 
           No documents on file yet. Upload them under Files first.
         </div>
       ) : (
-        <div style={{ maxHeight: 220, overflowY: "auto", border: `1px solid ${T.border}`, borderRadius: 10, marginBottom: 8 }}>
-          {docs.map((d) => {
-            const on = selected.has(d.id);
-            const attached = docAttachedLabel(d, data);
-            return (
-              <label key={d.id} style={{
-                display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 12px",
-                borderBottom: `1px solid ${T.border}`, cursor: "pointer",
-                backgroundColor: on ? T.accentDim : "transparent",
-              }}>
-                <input type="checkbox" checked={on} onChange={() => toggle(d.id)} style={{ marginTop: 3 }} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {attached || d.name}
-                  </div>
-                  <div style={{ fontSize: 12, color: T.textDim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {attached ? `${d.name} · ` : ""}{fmtBytes(docBytes(d))}
-                    {!d.storagePath && <span style={{ color: T.warning }}> · still uploading to your account</span>}
-                  </div>
+        <>
+          {chosen.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+              {chosen.map((d) => (
+                <button key={d.id} onClick={() => toggle(d.id)} aria-label={`Remove ${docAttachedLabel(d, data) || d.name}`} style={{
+                  display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%", minHeight: 32, padding: "4px 10px",
+                  borderRadius: 999, border: `1px solid ${T.accent}`, backgroundColor: T.accentDim, color: T.text,
+                  fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+                }}>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{docAttachedLabel(d, data) || d.name}</span>
+                  <span aria-hidden="true" style={{ color: T.textDim }}>×</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: DEA, ND, TB, diploma…"
+              aria-label="Search documents" style={{ ...iS, flex: 1, minWidth: 0, marginBottom: 0 }} autoCapitalize="off" />
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort documents" style={{ ...iS, width: "auto", flexShrink: 0, marginBottom: 0 }}>
+              {DOC_SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div style={{ maxHeight: "min(55vh, 440px)", overflowY: "auto", border: `1px solid ${T.border}`, borderRadius: 10, marginBottom: 8 }}>
+            {sections.length === 0 && (
+              <div style={{ fontSize: 13.5, color: T.textDim, padding: "12px" }}>No documents match “{query.trim()}”.</div>
+            )}
+            {sections.map((sec) => {
+              const grouped = sec.key !== "all";
+              const isOpen = !grouped || searching || openGroups.has(sec.key);
+              const picked = sec.docs.filter((d) => selected.has(d.id)).length;
+              return (
+                <div key={sec.key}>
+                  {grouped && (
+                    <button onClick={() => toggleGroup(sec.key)} aria-expanded={isOpen} style={{
+                      display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: TAP_MIN, padding: "8px 12px",
+                      border: "none", borderBottom: `1px solid ${T.border}`, backgroundColor: T.input, color: T.text,
+                      fontSize: 13.5, fontWeight: 700, textAlign: "left", cursor: "pointer", fontFamily: "inherit",
+                    }}>
+                      <span aria-hidden="true" style={{ width: 10, color: T.textDim }}>{isOpen ? "▾" : "▸"}</span>
+                      <span style={{ flex: 1 }}>{sec.label}</span>
+                      <span style={{ fontSize: 12, fontWeight: picked ? 700 : 500, color: picked ? T.accent : T.textDim }}>
+                        {picked ? `${picked} of ${sec.docs.length} selected` : sec.docs.length}
+                      </span>
+                    </button>
+                  )}
+                  {isOpen && sec.docs.map((d) => {
+                    const on = selected.has(d.id);
+                    // Inside "Licenses & DEA" the "License: " prefix says nothing new.
+                    const full = docAttachedLabel(d, data);
+                    const attached = full && grouped ? full.replace(/^[^:]+:\s*/, "") : full;
+                    return (
+                      <label key={d.id} style={{
+                        display: "flex", alignItems: "flex-start", gap: 10, padding: grouped ? "9px 12px 9px 30px" : "9px 12px",
+                        borderBottom: `1px solid ${T.border}`, cursor: "pointer",
+                        backgroundColor: on ? T.accentDim : "transparent",
+                      }}>
+                        <input type="checkbox" checked={on} onChange={() => toggle(d.id)} style={{ marginTop: 3 }} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {attached || d.name}
+                          </div>
+                          <div style={{ fontSize: 12, color: T.textDim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {attached ? `${d.name} · ` : ""}{fmtBytes(docBytes(d))}
+                            {!d.storagePath && <span style={{ color: T.warning }}> · still uploading to your account</span>}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
-              </label>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
       {(overFiles || overSize) && (
         <div style={{ fontSize: 12.5, color: T.danger, fontWeight: 600, marginBottom: 8 }}>

@@ -44,6 +44,73 @@ export function docAttachedLabel(doc, data) {
   return `${secLabel}: ${desc}`;
 }
 
+// The document picker's groups, in the order a credentialing office asks
+// for them: licenses and privileges first, receipts and expenses last.
+const PICKER_GROUPS = [
+  ["licenses", "Licenses & DEA"],
+  ["privileges", "Privileges"],
+  ["insurance", "Insurance"],
+  ["education", "Education & training"],
+  ["memberships", "Memberships"],
+  ["cme", "CME"],
+  ["healthRecords", "Health records"],
+  ["screenings", "Screenings"],
+  ["workHistory", "Work history"],
+  ["peerReferences", "References"],
+  ["malpracticeHistory", "Malpractice history"],
+  ["professionalPhotos", "Photos"],
+  ["publications", "Publications"],
+  ["customRecords", "Your records"],
+  ["locumContracts", "Agreements"],
+  ["caseLogs", "Case logs"],
+  ["addressHistory", "Address history"],
+  ["travelDocs", "Travel documents"],
+  ["travelExpenses", "Expenses"],
+  ["deductibles", "Deductions"],
+];
+const UNFILED = "unfiled";
+const groupLabel = (key) => key === UNFILED ? "Not attached to a record"
+  : (PICKER_GROUPS.find(([k]) => k === key)?.[1] || SECTION_LABELS[key] || key);
+const groupRank = (key) => { const i = PICKER_GROUPS.findIndex(([k]) => k === key); return i < 0 ? (key === UNFILED ? 999 : 500) : i; };
+
+/** The picker group a document falls in: the section of the record it is attached to, else "unfiled". */
+export function docGroupKey(doc) {
+  const sec = String(doc?.linkedTo || "").split(":")[0];
+  return sec || UNFILED;
+}
+
+export const DOC_SORTS = [
+  { value: "type", label: "By type" },
+  { value: "newest", label: "Newest first" },
+  { value: "name", label: "Name A–Z" },
+];
+
+/**
+ * A long document list (80+ files) cut into something a physician can scan:
+ * filtered by `query` (file name or the record it is attached to),
+ * then either grouped by type (licenses first, expenses last;
+ * within a group by the record it describes) or one list, newest first or
+ * by name. Returns [{ key, label, docs }]; one section with key "all"
+ * when not grouped.
+ */
+export function docPickerSections(docs = [], { data = {}, sort = "type", query = "" } = {}) {
+  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = (docs || []).map((doc) => {
+    const label = docAttachedLabel(doc, data) || "";
+    const key = docGroupKey(doc);
+    return { doc, label, key, hay: `${doc?.name || ""} ${label}`.toLowerCase() };
+  }).filter((r) => words.every((w) => r.hay.includes(w)));
+  const newest = (a, b) => String(b.doc.uploadedAt || "").localeCompare(String(a.doc.uploadedAt || ""));
+  const title = (r) => (r.label || r.doc?.name || "").toLowerCase();
+  if (sort === "newest") return rows.length ? [{ key: "all", label: "", docs: rows.sort(newest).map((r) => r.doc) }] : [];
+  if (sort === "name") return rows.length ? [{ key: "all", label: "", docs: rows.sort((a, b) => title(a).localeCompare(title(b)) || newest(a, b)).map((r) => r.doc) }] : [];
+  const groups = new Map();
+  for (const r of rows) { if (!groups.has(r.key)) groups.set(r.key, []); groups.get(r.key).push(r); }
+  return [...groups.entries()]
+    .sort(([a], [b]) => groupRank(a) - groupRank(b) || a.localeCompare(b))
+    .map(([key, rs]) => ({ key, label: groupLabel(key), docs: rs.sort((a, b) => title(a).localeCompare(title(b)) || newest(a, b)).map((r) => r.doc) }));
+}
+
 /** Bytes as a short human size: "240 KB", "1.3 MB". */
 export function fmtBytes(n) {
   const b = Number(n) || 0;
