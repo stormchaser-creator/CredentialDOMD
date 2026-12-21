@@ -444,7 +444,7 @@ if (isMain) {
   ];
   for (const [ask, kind] of table) eq(`classify "${ask}"`, kindOf(ask), kind);
   ok("every kind the classifier names is in KINDS", table.every(([, k]) => KINDS.includes(k)));
-  eq("the report kinds", KINDS.filter(isReportKind), ["case_logs", "cv", "references", "work_history", "npi"].sort((a, b) => KINDS.indexOf(a) - KINDS.indexOf(b)));
+  eq("the report kinds", KINDS.filter(isReportKind), ["case_logs", "cv", "references", "work_history", "npi", "license_numbers"].sort((a, b) => KINDS.indexOf(a) - KINDS.indexOf(b)));
 
   // ── State and the all flag ────────────────────────────────────────────────
   eq("Colorado is read as CO", classifyAsk("copy of your Colorado license"), { kind: "state_license", state: "CO", all: false, focus: null });
