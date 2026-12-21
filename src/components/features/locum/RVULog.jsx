@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useCallback, useEffect, memo } from "react";
 import { cardActionSize, TAP_MIN } from "../../shared/actionButton";
-import { dictationErrorText } from "../../../utils/dictationErrors";
+import { startDictation, dictationHints, clock } from "../../../utils/dictation";
 import { useApp } from "../../../context/AppContext";
 import { useInputStyle } from "../../shared/useInputStyle";
 import EmptyState from "../../shared/EmptyState";
@@ -75,7 +75,9 @@ function RVULog() {
   const encounters = data.encounters || [];
 
   const [text, setText] = useState("");
-  const [listening, setListening] = useState(false);
+  const [mic, setMic] = useState("idle"); // what startDictation() is doing
+  const [micTime, setMicTime] = useState(0);
+  const listening = mic === "listening";
   const [coding, setCoding] = useState(false);
   const [err, setErr] = useState(null);
   const [review, setReview] = useState(null); // { items, questions, confidence }
@@ -131,45 +133,26 @@ function RVULog() {
   const closeEnc = () => { setEncErr(null); setViewEnc(null); setEncDraft(null); };
   const [manualQ, setManualQ] = useState("");
   const [manualResults, setManualResults] = useState([]);
-  const recRef = useRef(null);
+  const dictRef = useRef(null);
 
   // Never leave the microphone hot after leaving the tab
-  useEffect(() => () => { try { recRef.current?.stop(); } catch { /* already stopped */ } }, []);
+  useEffect(() => () => dictRef.current?.cancel(), []);
 
-  // ── Dictation (Web Speech API; the keyboard mic works in the box too) ──
+  // ── Dictation (utils/dictation.js; the keyboard mic works in the box too) ──
   const toggleMic = useCallback(() => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      setErr("This browser doesn't expose the microphone to apps. Use the mic key on your keyboard instead.");
-      return;
-    }
-    if (listening) {
-      recRef.current?.stop();
-      setListening(false);
-      return;
-    }
-    const rec = new SR();
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.lang = "en-US";
-    rec.onresult = (ev) => {
-      let chunk = "";
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        if (ev.results[i].isFinal) chunk += ev.results[i][0].transcript;
-      }
-      if (chunk) setText(t => (t ? t + " " : "") + chunk.trim());
-    };
-    rec.onend = () => setListening(false);
-    rec.onerror = (ev) => {
-      setListening(false);
-      const m = dictationErrorText(ev.error);
-      if (m) setErr(m);
-    };
-    recRef.current = rec;
+    if (mic === "listening" || mic === "starting") { dictRef.current?.stop(); return; }
+    if (mic === "writing") return;
     setErr(null);
-    rec.start();
-    setListening(true);
-  }, [listening]);
+    if (mic === "held") { dictRef.current?.retry(); return; }
+    setMicTime(0);
+    dictRef.current = startDictation({
+      settings: data.settings, hints: dictationHints(data),
+      onState: setMic, onTick: setMicTime, onError: setErr,
+      onText: (words) => setText(t => (t ? t.trimEnd() + " " : "") + words),
+    });
+  }, [mic, data]);
+  // A recording that could not be sent waits; this lets it go.
+  const dropRecording = useCallback(() => { dictRef.current?.cancel(); setMic("idle"); setErr(null); }, []);
 
   const runCoder = useCallback(async () => {
     setErr(null);
@@ -392,11 +375,17 @@ function RVULog() {
           style={{ ...iS, minHeight: 96, resize: "vertical" }}
         />
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <button onClick={toggleMic} style={{
+          <button onClick={toggleMic} disabled={mic === "writing"} style={{
             padding: "12px 16px", borderRadius: 12, border: listening ? "none" : `1px solid ${T.border}`,
             backgroundColor: listening ? "#ef4444" : "transparent", color: listening ? "#fff" : T.text,
             fontSize: 14, fontWeight: 700, cursor: "pointer",
-          }}>{listening ? "◼ Stop" : "🎤 Dictate"}</button>
+          }}>{listening ? `◼ Stop ${clock(micTime)}` : mic === "writing" ? "Writing it out…" : mic === "starting" ? "Starting…" : mic === "held" ? "↻ Try again" : "🎤 Dictate"}</button>
+          {mic === "held" && (
+            <button onClick={dropRecording} style={{
+              padding: "12px", borderRadius: 12, border: `1px solid ${T.border}`, backgroundColor: "transparent",
+              color: T.textMuted, fontSize: 13, fontWeight: 700, cursor: "pointer",
+            }}>Discard</button>
+          )}
           <button onClick={runCoder} disabled={coding || !text.trim()} style={{
             flex: 1, padding: "12px", borderRadius: 12, border: "none",
             background: coding || !text.trim() ? T.border : "linear-gradient(135deg, #10b981, #059669)",

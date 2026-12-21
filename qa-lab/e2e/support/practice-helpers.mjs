@@ -182,6 +182,7 @@ export async function installSpeechStandIn(page, words) {
       stop() { if (this._stopped) return; this._stopped = true; setTimeout(() => this.onend?.(), 0); }
       abort() { this.stop(); }
     }
+    window.MediaRecorder = undefined; // no recording, so the app uses the recognizer
     window.SpeechRecognition = QaRecognition;
     window.webkitSpeechRecognition = QaRecognition;
   }, words);

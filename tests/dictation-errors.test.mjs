@@ -24,7 +24,10 @@ function speech() {
   return { made, FakeRecognition };
 }
 
+// The dictation module is the real one and reads the real global window.
+test.afterEach(() => { delete globalThis.window; });
 async function vera(SR) {
+  globalThis.window = { SpeechRecognition: SR };
   return mountVera({ globals: { window: { navigator: {}, matchMedia: () => ({ matches: false }), confirm: () => true, addEventListener() {}, removeEventListener() {}, innerHeight: 800, SpeechRecognition: SR } } });
 }
 const mic = v => v.buttons().find(b => v.text(b) === '🎤');
@@ -53,9 +56,10 @@ test('a start the browser refuses is shown, not thrown', async () => {
   assert.ok(v.pageText().includes('Dictation could not start'), v.pageText());
 });
 
-test('every other mic in the app reads the error the same way', async () => {
-  for (const f of ['src/components/features/CaseDictate.jsx', 'src/components/features/locum/WorkLog.jsx', 'src/components/shared/DictateButton.jsx', 'src/components/features/locum/RVULog.jsx']) {
-    const src = await readFile(new URL(`../${f}`, import.meta.url), 'utf8');
-    assert.match(src, /dictationErrorText\(ev\??\.error\)/, f);
+test('every mic in the app goes through the one dictation module', async () => {
+  for (const f of ['AssistantSection.jsx', 'CaseDictate.jsx', 'locum/WorkLog.jsx', 'locum/RVULog.jsx']) {
+    const src = await readFile(new URL(`../src/components/features/${f}`, import.meta.url), 'utf8');
+    assert.match(src, /startDictation\(\{/, f);
+    assert.doesNotMatch(src, /SpeechRecognition/, f);
   }
 });

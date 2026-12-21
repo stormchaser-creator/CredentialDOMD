@@ -11,7 +11,7 @@ import * as shareText from '../src/utils/shareText.js';
 import * as docLabel from '../src/utils/docLabel.js';
 import * as paused from '../src/utils/pausedApplicationRecords.js';
 import * as guard from '../src/utils/spreadsheetGuard.js';
-import * as dictationErrors from '../src/utils/dictationErrors.js';
+import * as dictation from '../src/utils/dictation.js';
 import * as shareHandoff from '../src/utils/shareHandoff.js';
 import * as professions from '../src/constants/professions.js';
 import * as compliance from '../src/utils/compliance.js';
@@ -52,7 +52,7 @@ export async function mountVera({ rec = recorder(), data = {}, props = {}, turn 
     },
     props: { visitKind, ...props },
     modules: {
-      helpers, customCategories, shareText, deviceShare, docLabel, pausedApplicationRecords: paused, spreadsheetGuard: guard, dictationErrors, shareHandoff, professions, compliance, veraOpen,
+      helpers, customCategories, shareText, deviceShare, docLabel, pausedApplicationRecords: paused, spreadsheetGuard: guard, dictation, shareHandoff, professions, compliance, veraOpen,
       referenceDraft,
       assistant: { assistantTurn: async (args) => { turns.push(args); return turn(args); }, buildSnapshot: () => ({}), splitFields: sectionFields.splitFields },
       // The transcript and archives are the IndexedDB-backed stores, read and

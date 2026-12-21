@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef, memo } from "react";
-import { dictationErrorText } from "../../../utils/dictationErrors";
+import { startDictation, dictationHints, clock } from "../../../utils/dictation";
 import { useApp } from "../../../context/AppContext";
 import { useDeskAddShortcut } from "../../../hooks/useDeskKeys";
 import { useInputStyle } from "../../shared/useInputStyle";
@@ -302,12 +302,14 @@ function WorkLog({ billDraft, onBillDraftDone, openContractId }) {
 
   // ── One-mic dictation: speak the whole event, AI structures it, the
   //    Log form opens PREFILLED for review. Voice never saves directly. ──
-  const [dictating, setDictating] = useState(false);
+  const [mic, setMic] = useState("idle"); // what startDictation() is doing
+  const [micTime, setMicTime] = useState(0);
+  const [dictErr, setDictErr] = useState(null);
+  const dictating = mic !== "idle";
   const [dictTranscript, setDictTranscript] = useState("");
   const [dictBusy, setDictBusy] = useState(false);
-  const dictRecRef = useRef(null);
-  const dictTextRef = useRef("");
-  useEffect(() => () => { try { dictRecRef.current?.stop(); } catch { /* stopped */ } }, []);
+  const dictRef = useRef(null);
+  useEffect(() => () => dictRef.current?.cancel(), []);
 
   // Tap-anywhere detail view for a work entry
   const [viewEntry, setViewEntry] = useState(null);
@@ -492,38 +494,22 @@ function WorkLog({ billDraft, onBillDraftDone, openContractId }) {
   const computeBilling = computeBillingPure;
 
   const beginDictation = useCallback(() => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { showNotice("Dictation isn't available in this browser. Use Log past time and the mic key on your keyboard."); return; }
-    dictTextRef.current = "";
-    setDictTranscript("");
-    const rec = new SR();
-    rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
-    rec.onresult = (ev) => {
-      let finals = "", interim = "";
-      for (let i = 0; i < ev.results.length; i++) {
-        if (ev.results[i].isFinal) finals += ev.results[i][0].transcript;
-        else interim += ev.results[i][0].transcript;
-      }
-      // Finals plus the phrase still being heard: Done reads this at once.
-      dictTextRef.current = (finals + " " + interim).trim();
-      setDictTranscript(dictTextRef.current);
-    };
-    rec.onend = () => setDictating(false);
-    rec.onerror = (ev) => { setDictating(false); const m = dictationErrorText(ev?.error); if (m) showNotice(m); };
-    dictRecRef.current = rec;
-    rec.start();
-    setDictating(true);
-  }, [showNotice]);
+    setDictTranscript(""); setDictErr(null); setMicTime(0);
+    dictRef.current = startDictation({
+      settings: data.settings, hints: dictationHints(data),
+      onState: setMic, onTick: setMicTime, onLive: setDictTranscript, onError: setDictErr,
+    });
+  }, [data]);
+  const cancelDictation = useCallback(() => {
+    dictRef.current?.cancel();
+    setMic("idle"); setDictTranscript(""); setDictErr(null);
+  }, []);
 
   const finishDictation = useCallback(async () => {
-    // Hear nothing more from this session: a result handed over after stop()
-    // would bring the cleared transcript back.
-    const rec = dictRecRef.current;
-    if (rec) { rec.onresult = null; rec.onend = null; rec.onerror = null; }
-    try { rec?.stop(); } catch { /* stopped */ }
-    setDictating(false);
-    const words = (dictTextRef.current || dictTranscript || "").trim();
-    if (!words) return;
+    setDictErr(null);
+    const words = await dictRef.current?.finish();
+    if (words === null) return; // cancelled while it was being written out
+    if (!words) { setDictErr(e => e || "Didn't catch anything. Try again."); return; }
     setDictBusy(true);
     try {
       const parsed = await parseWorkDictation(words, data.settings.apiKey, WORK_TYPES);
@@ -554,7 +540,7 @@ function WorkLog({ billDraft, onBillDraftDone, openContractId }) {
     }
     setDictBusy(false);
     setDictTranscript("");
-  }, [dictTranscript, data.settings.apiKey]);
+  }, [data.settings.apiKey]);
 
   // Notes typed during a call ride with the timer; a save the device refuses
   // is said once per timer.
@@ -2371,7 +2357,7 @@ function WorkLog({ billDraft, onBillDraftDone, openContractId }) {
               color: T.text, fontSize: 14, fontWeight: 700, cursor: "pointer",
               display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
             }}><PlusIcon /> Log past time</button>
-            {/* Recognition can end on its own after a silence: the words stay
+            {/* The mic can end on its own (a phone call, five minutes): the words stay
                 with Done, rather than a fresh mic that would clear them. */}
             {dictating || (dictTranscript && !dictBusy) ? (
               <div style={{ marginTop: 8, textAlign: "left" }}>
@@ -2379,13 +2365,17 @@ function WorkLog({ billDraft, onBillDraftDone, openContractId }) {
                   padding: "10px 12px", borderRadius: 12, backgroundColor: T.input,
                   border: `1px solid #ef4444`, fontSize: 13.5, color: T.text, minHeight: 44, lineHeight: 1.45,
                 }}>
-                  {dictTranscript || "Listening. Say what you did, with times…"}
+                  {dictTranscript || { starting: "Starting…", writing: "Writing it out…", held: "Not sent yet." }[mic] || `Listening ${clock(micTime)}. Say what you did, with times…`}
                 </div>
-                <button onClick={finishDictation} style={{
+                <button onClick={finishDictation} disabled={mic === "writing" || mic === "starting"} style={{
                   width: "100%", marginTop: 6, padding: "13px", borderRadius: 12, border: "none",
                   background: "linear-gradient(135deg, #ef4444, #dc2626)", color: "#fff",
                   fontSize: 15, fontWeight: 800, cursor: "pointer",
-                }}>{"◼"} Done, build the entry</button>
+                }}>{mic === "held" ? "↻ Try again" : "◼ Done, build the entry"}</button>
+                <button onClick={cancelDictation} style={{
+                  width: "100%", marginTop: 6, padding: "11px", borderRadius: 12, border: `1px solid ${T.border}`,
+                  backgroundColor: "transparent", color: T.textMuted, fontSize: 13, fontWeight: 700, cursor: "pointer",
+                }}>Cancel</button>
               </div>
             ) : (
               <button onClick={beginDictation} disabled={dictBusy} style={{
@@ -2394,6 +2384,7 @@ function WorkLog({ billDraft, onBillDraftDone, openContractId }) {
                 color: T.accent, fontSize: 14, fontWeight: 800, cursor: "pointer",
               }}>{dictBusy ? "Building the entry…" : "🎤 Dictate an entry: say what you did"}</button>
             )}
+            {dictErr && <div role="alert" style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600, color: T.danger, textAlign: "left" }}>{dictErr}</div>}
           </>
         )}
       </div>

@@ -5,7 +5,7 @@
 // Synthetic only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import * as dictation from '../../src/utils/dictation.js';
 import { mountComponent, settle } from '../component-harness.mjs';
 
 function speech() {
@@ -15,13 +15,15 @@ function speech() {
 }
 const result = (...parts) => ({ results: parts.map(([t, isFinal]) => Object.assign([{ transcript: t }], { isFinal })) });
 
+test.afterEach(() => { delete globalThis.window; });
 async function mount() {
   const { made, FakeRecognition } = speech();
+  globalThis.window = { SpeechRecognition: FakeRecognition }; // the real dictation module reads it
   const parsed = [], drafts = [];
   const ui = await mountComponent('src/components/features/CaseDictate.jsx', {
     app: { data: { settings: {} }, theme: {} },
     props: { categories: [], onDraft: d => drafts.push(d) },
-    modules: { caseDictation: { parseCaseDictation: async (w) => { parsed.push(w); return { title: w }; } } },
+    modules: { dictation, caseDictation: { parseCaseDictation: async (w) => { parsed.push(w); return { title: w }; } } },
     globals: { window: { navigator: {}, SpeechRecognition: FakeRecognition } },
   });
   const button = (re) => ui.nodes().find(n => n.type === 'button' && re.test(ui.text(n)));
@@ -66,11 +68,4 @@ test('Cancel clears, and a result the browser hands over after stop does not bri
   made[0].onresult?.(result(['synthetic words', true]));
   ui.render();
   assert.ok(button(/Dictate a case/), 'the mic is back');
-});
-
-test('the work log dictation reads finals plus the phrase being heard, and keeps a stopped transcript', async () => {
-  const src = await readFile(new URL('../../src/components/features/locum/WorkLog.jsx', import.meta.url), 'utf8');
-  assert.match(src, /dictTextRef\.current = \(finals \+ " " \+ interim\)\.trim\(\);/);
-  assert.match(src, /\{dictating \|\| \(dictTranscript && !dictBusy\) \? \(/);
-  assert.match(src, /rec\.onresult = null;/);
 });
