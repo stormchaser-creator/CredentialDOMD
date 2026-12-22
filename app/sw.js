@@ -1,7 +1,7 @@
-// 20261221T2045-09de5a6 is replaced at build time (see stampBuildId in vite.config.js).
+// 20261222T1725-1a71387 is replaced at build time (see stampBuildId in vite.config.js).
 // Because the id changes every deploy, this file's bytes change every deploy,
 // which is what makes the browser fire `updatefound` and install the new SW.
-const BUILD_ID = "20261221T2045-09de5a6";
+const BUILD_ID = "20261222T1725-1a71387";
 const CACHE_NAME = `credentialdomd-${BUILD_ID}`;
 
 // All URLs are relative to the SW's own location so the same file works at
@@ -16,8 +16,8 @@ const PRECACHE_URLS = [
   "./manifest.json",
   "./icons/icon-192.svg",
   "./icons/icon-512.svg",
-  "./assets/App-BzBPIgbC.js",
-  "./assets/index-DNPLkWJl.js",
+  "./assets/App-B-0N3uxg.js",
+  "./assets/index-B6M4q4fj.js",
   "./assets/index-DnESJmeq.css"
 ];
 
