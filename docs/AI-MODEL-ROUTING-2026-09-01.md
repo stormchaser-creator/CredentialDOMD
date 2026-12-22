@@ -12,6 +12,7 @@ so no feature dead-ends on the Opus key.
 | Case-log dictation | `src/utils/caseDictation.js` | Opus by default, Gemini fallback or by choice | Same construct rules and CPT assignment as the coder |
 | Document scanner (license, DEA, board, CV) | `src/utils/documentScanner.js` | Gemini | Field extraction from an image or PDF |
 | CME transcript import | `src/utils/cmeImport.js` | Gemini | Table extraction, then deterministic topic matching in code |
+| Dictation, voice to words (every mic) | `src/utils/dictation.js` | Gemini; the browser recognizer when AI is off or the browser cannot record | Medical vocabulary, punctuation and facility names; works in the iPhone home-screen app |
 | Work-log dictation (hours, call, shifts) | `src/utils/workDictation.js` | Gemini | Dates and numbers, no clinical judgment |
 | CPT code search (type-ahead lookup) | `src/utils/cptAILookup.js` | Gemini | Quick catalog lookup the physician confirms by hand |
 

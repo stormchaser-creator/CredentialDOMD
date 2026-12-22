@@ -242,6 +242,7 @@ export async function fakeSpeech(context) {
       stop() { window.__qaListening = false; setTimeout(() => this.onend && this.onend(), 0); }
       abort() { this.stop(); }
     }
+    window.MediaRecorder = undefined; // no recording, so the app uses the recognizer
     window.SpeechRecognition = QaRecognition;
     window.webkitSpeechRecognition = QaRecognition;
     window.__qaSay = (text) => {

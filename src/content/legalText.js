@@ -16,7 +16,7 @@ import { PUBLIC_LAUNCH_MODE, publicLaunchPresentation } from './publicLaunch.mjs
 export const LEGAL_UPDATED = "September 19, 2026";
 // Technical data-handling statements reconciled with the app on September 18.
 // Operator identity confirmed against the merchant business settings and formation record on September 18.
-export const PRIVACY_UPDATED = "September 25, 2026";
+export const PRIVACY_UPDATED = "December 21, 2026";
 export const LEGAL_OPERATOR = "Eric Whitney, DO, A Professional Corporation";
 export const LEGAL_CONTACT = "support@credentialdomd.com";
 
@@ -62,10 +62,10 @@ const CURRENT_PRIVACY = {
     {
       title: "4. AI features",
       blocks: [
-        "AI features can send content to Google’s Gemini API or Anthropic’s Claude API. Scanning and import features send the text, images or PDFs supplied for that task. Dictation sends the transcript. Vera uses Gemini by default and can use Claude when selected and available; the assistant request includes your question, conversation context, a summary of your records and any attachment. Other coding or dictation features may use either provider, depending on the feature and settings, with Gemini fallback when applicable.",
+        "AI features can send content to Google’s Gemini API or Anthropic’s Claude API. Scanning and import features send the text, images or PDFs supplied for that task. Dictation sends your voice recording to Gemini to be written out, and then the transcript to the feature you are using; the app does not keep the recording. To spell names correctly, the request also lists your specialties and the facilities in your records. Vera uses Gemini by default and can use Claude when selected and available; the assistant request includes your question, conversation context, a summary of your records and any attachment. Other coding or dictation features may use either provider, depending on the feature and settings, with Gemini fallback when applicable.",
         "Approved accounts can use shared keys held on the server. Your request passes through our server to the provider. The server records usage metadata such as provider, model, token counts, time and success or failure for usage controls and cost tracking. Separately, assistant activity logs are available to the operator as described below.",
         "You may add your own Gemini key, an Anthropic key, or both in Settings. These keys are stored on the device rather than in the cloud database. Requests using your key go directly to that provider, and you are responsible for charges and the terms attached to the key. Your own key is optional.",
-        "Submitted content is processed under the relevant provider’s terms. Dictation also uses the browser’s speech-recognition service, which may process audio outside the device. Keep patient identifiers out of all AI inputs. Review AI output before saving or relying on it."
+        "Submitted content is processed under the relevant provider’s terms. When AI is off for your account or your browser cannot record, dictation uses the browser’s speech-recognition service instead, which may process audio outside the device. Anything said aloud in a dictation, including a patient identifier, is in the recording before the app can screen it. Keep patient identifiers out of all AI inputs. Review AI output before saving or relying on it."
       ],
     },
     {
@@ -262,7 +262,7 @@ export function getLegalDocuments(mode = PUBLIC_LAUNCH_MODE) {
   if (!mode.enabled) return { privacy: CURRENT_PRIVACY, terms: CURRENT_TERMS };
   const privacy = structuredClone(CURRENT_PRIVACY);
   const terms = structuredClone(CURRENT_TERMS);
-  privacy.updated = 'September 25, 2026';
+  privacy.updated = 'December 21, 2026';
   // Founding members keep Practice while they are members (owner, 2026-09-28).
   terms.updated = 'November 16, 2026';
   privacy.intro[1] = privacy.intro[1].replace('is in free beta.', 'is in early release.');

@@ -32,6 +32,7 @@ async function installFakeSpeech(context, transcript) {
       stop() { setTimeout(() => this.onend?.(), 50); }
       abort() { this.stop(); }
     }
+    window.MediaRecorder = undefined; // no recording, so the app uses the recognizer
     window.SpeechRecognition = FakeRecognition;
     window.webkitSpeechRecognition = FakeRecognition;
   }, transcript);
@@ -221,7 +222,7 @@ test('Vera: reference draft, feedback ticket, dictation, archived chats, source 
     // Now a browser with no speech recognition at all.
     await page.evaluate(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; });
     await page.getByRole('button', { name: 'Dictate', exact: true }).click();
-    const msg = await page.getByText('Use the mic key on your keyboard to dictate here.').waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const msg = await page.getByText("Dictation isn't available in this browser. Use the mic key on your keyboard.").waitFor({ timeout: 5000 }).then(() => true, () => false);
     await qa.shot('no speech support');
     qa.check('without speech support a message says what to do', msg);
   }, { soft: true });

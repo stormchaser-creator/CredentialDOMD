@@ -13,7 +13,7 @@ import VeraSourceReceipt from "./VeraSourceReceipt.jsx";
 import { buildExport, exportLabel, makeSpreadsheetFile } from "../../utils/exportData";
 import { isOfficeFile, extractOfficeText, mimeFromName, UPLOAD_ACCEPT } from "../../utils/officeText";
 import { screenDocument } from "../../utils/phiGuard";
-import { dictationErrorText, DICTATION_START_FAILED } from "../../utils/dictationErrors";
+import { startDictation, dictationHints, clock } from "../../utils/dictation";
 import { docMime, leaveInbox } from "../../utils/inboxDocs";
 import { useAnthropicAvailable } from "../../utils/aiClient";
 import { supabase, downloadDocumentBlob } from "../../lib/supabase";
@@ -161,9 +161,11 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
   const [professionDeferred, setProfessionDeferred] = useState(() => {
     try { return lsGet(BASE_KEYS.veraProfessionLater) === "1"; } catch { return false; }
   });
-  const [listening, setListening] = useState(false);
+  const [mic, setMic] = useState("idle"); // what startDictation() is doing
+  const [micTime, setMicTime] = useState(0);
+  const listening = mic === "listening";
   const fileRef = useRef(null);
-  const recRef = useRef(null);
+  const dictRef = useRef(null);
   const bottomRef = useRef(null);
   const taRef = useRef(null);
   const failedMapRef = useRef(new Map()); // msgId -> {text, attachment} for every failed send
@@ -233,7 +235,7 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
     }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, storesRead]);
-  useEffect(() => () => { try { recRef.current?.stop(); } catch { /* stopped */ } }, []);
+  useEffect(() => () => dictRef.current?.cancel(), []);
   useEffect(() => {
     if (!storesRead || archives === unchangedRef.current.archives) return;
     try { largeSetJSON(BASE_KEYS.archives, archives); } catch { /* quota */ }
@@ -1136,25 +1138,19 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
 
   // ── Dictation ──
   const toggleMic = useCallback(() => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { setErr("Use the mic key on your keyboard to dictate here."); return; }
-    if (listening) { recRef.current?.stop(); setListening(false); return; }
-    const rec = new SR();
-    rec.continuous = true; rec.interimResults = false; rec.lang = "en-US";
-    rec.onresult = (ev) => {
-      let chunk = "";
-      for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) chunk += ev.results[i][0].transcript;
-      if (chunk) setInput(t => (t ? t + " " : "") + chunk.trim());
-    };
-    rec.onend = () => setListening(false);
-    // Say why it stopped (a denied mic, the home-screen app's blocked speech
-    // service); a stop the user made says nothing.
-    rec.onerror = (ev) => { setListening(false); const m = dictationErrorText(ev?.error); if (m) setErr(m); };
-    recRef.current = rec;
+    if (mic === "listening" || mic === "starting") { dictRef.current?.stop(); return; }
+    if (mic === "writing") return;
     setErr(null);
-    try { rec.start(); } catch { setErr(DICTATION_START_FAILED); return; }
-    setListening(true);
-  }, [listening]);
+    if (mic === "held") { dictRef.current?.retry(); return; }
+    setMicTime(0);
+    dictRef.current = startDictation({
+      settings: data.settings, hints: dictationHints(data),
+      onState: setMic, onTick: setMicTime, onError: setErr,
+      onText: (words) => setInput(t => (t ? t.trimEnd() + " " : "") + words),
+    });
+  }, [mic, data]);
+  // A recording that could not be sent waits; this lets it go.
+  const dropRecording = useCallback(() => { dictRef.current?.cancel(); setMic("idle"); setErr(null); }, []);
 
   const SUGGESTIONS = [
     "What's expiring in the next 90 days?",
@@ -1433,18 +1429,21 @@ function AssistantSection({ onFileTicket, initialQuestion, onSeedConsumed, reque
             padding: "12px 13px", borderRadius: 12, border: `1px solid ${T.border}`, minWidth: TAP_MIN, minHeight: TAP_MIN,
             backgroundColor: "transparent", color: T.text, fontSize: 16, cursor: "pointer", flexShrink: 0,
           }}>📎</button>
-          <button onClick={toggleMic} aria-label="Dictate" aria-pressed={listening} style={{
+          <button onClick={toggleMic} disabled={mic === "writing"} aria-label={mic === "held" ? "Try the recording again" : "Dictate"} aria-pressed={listening} style={{
             padding: "12px 13px", borderRadius: 12, flexShrink: 0, minWidth: TAP_MIN, minHeight: TAP_MIN,
             border: listening ? "none" : `1px solid ${T.border}`,
             backgroundColor: listening ? "#ef4444" : "transparent",
             color: listening ? "#fff" : T.text, fontSize: 16, cursor: "pointer",
-          }}>{listening ? "◼" : "🎤"}</button>
+          }}>{listening ? "◼" : mic === "held" ? "↻" : mic === "idle" ? "🎤" : "…"}</button>
+          {mic === "held" && (
+            <button onClick={dropRecording} aria-label="Discard the recording" style={{ ...dismissButtonStyle(T.danger), fontWeight: 800, flexShrink: 0 }}>×</button>
+          )}
           <textarea
             ref={taRef}
             aria-label="Ask Vera anything, or attach a document"
             value={input}
             onChange={e => setInput(e.target.value)}
-            placeholder="Ask Vera anything, or attach a document…"
+            placeholder={listening ? `Listening ${clock(micTime)}. Tap ◼ when you are done.` : mic === "writing" ? "Writing it out…" : "Ask Vera anything, or attach a document…"}
             rows={1}
             style={{ ...iS, resize: "none", minHeight: 46, flex: 1, overflowY: "auto", lineHeight: 1.45, overscrollBehavior: "contain" }}
           />
