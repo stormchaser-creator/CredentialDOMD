@@ -86,24 +86,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
-        },
-        {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
-        },
-        {
           "name": "Florida",
           "slug": "florida",
           "abbreviation": "FL"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Georgia",
+          "slug": "georgia",
+          "abbreviation": "GA"
+        },
+        {
+          "name": "Mississippi",
+          "slug": "mississippi",
+          "abbreviation": "MS"
+        },
+        {
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         }
       ]
     },
@@ -190,24 +190,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Washington",
+          "slug": "washington",
+          "abbreviation": "WA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Oregon",
+          "slug": "oregon",
+          "abbreviation": "OR"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Hawaii",
+          "slug": "hawaii",
+          "abbreviation": "HI"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Idaho",
+          "slug": "idaho",
+          "abbreviation": "ID"
         }
       ]
     },
@@ -294,19 +294,19 @@
           "abbreviation": "CA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Nevada",
+          "slug": "nevada",
+          "abbreviation": "NV"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "New Mexico",
+          "slug": "new-mexico",
+          "abbreviation": "NM"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Utah",
+          "slug": "utah",
+          "abbreviation": "UT"
         }
       ]
     },
@@ -327,7 +327,7 @@
       "cmeSplit": false,
       "cmeSource": "ASMB Rule 17 (CME) and Rule 2 (prescriber education), armedicalboard.org/professionals/pdf/mpa.pdf",
       "cmeSourceUrl": "https://www.armedicalboard.org/professionals/pdf/mpa.pdf",
-      "renewalFee": "$11 (MD/DO annual renewal, per the ASMB fee schedule PDF reflecting the Act 114 of 2023 fee reduction stated to run 7/1/2023 through 6/30/2026). Statutory default is $70 per year under A.C.A. 17-95-411(a)(4), which is the cap; the board may keep fees reduced in future years but the schedule says fees are subject to change without notice. Waived for active-duty military.",
+      "renewalFee": "$11 (MD/DO annual renewal, per the ASMB fee schedule PDF reflecting the Act 114 of 2023 fee reduction stated to run 7/1/2023 through 6/30/2027). Statutory default is $70 per year under A.C.A. 17-95-411(a)(4), which is the cap; the board may keep fees reduced in future years but the schedule says fees are subject to change without notice. Waived for active-duty military.",
       "lateFee": "$50 late fee to reinstate an expired MD/DO license (fee schedule and MD application packet agree)",
       "graceOrLapse": "No grace period. Failure to renew before midnight on the last day of the birth month causes the license to automatically expire, and practicing on a lapsed license is illegal. Reinstatement requires the renewal plus the $50 late fee. If the license has lapsed 5 or more consecutive years, the physician must reapply completely as a new applicant (the board may reuse some original file verifications but does not guarantee it); A.C.A. 17-1-107 requires reduced reinstatement requirements for previously licensed practitioners in good standing.",
       "processingTime": null,
@@ -342,7 +342,7 @@
         "There is no grace period at all: the license auto-expires at midnight on the last day of your birth month, a $50 late fee applies to reinstate, and practicing on the lapsed license in the interim is illegal (MD application packet, Rev 4/15/2026).",
         "Renewal reminders come only by email to the private email address on file, and the board states that failure to receive notice is NOT an excuse for nonrenewal, so a stale email address can silently cost you your license.",
         "The CME compliance window is birth month to birth month, not the calendar year: 20 hours annually measured from the birth month of the previous year through the birth month of the current year, 50% Category 1 in your primary practice area, plus 1 of the 20 hours in prescribing opioids and/or benzodiazepines (board FAQ, Rule 17).",
-        "The posted $11 renewal fee is a temporary reduction under Act 114 of 2023 that the fee schedule says ends June 30, 2026 and may or may not continue; the statutory fee is $70 per year (A.C.A. 17-95-411), so verify the amount at checkout rather than budgeting from the old schedule.",
+        "The posted $11 renewal fee is a temporary reduction under Act 114 of 2023 that the fee schedule says ends June 30, 2027 and may or may not continue; the statutory fee is $70 per year (A.C.A. 17-95-411), so verify the amount at checkout rather than budgeting from the old schedule.",
         "A license lapsed for 5 or more consecutive years cannot simply be reinstated: the board requires a complete new application as if applying for the first time.",
         "The board's web domain moved from armedicalboard.org to armedicalboard.adh.arkansas.gov; old bookmarks redirect today, but use the arkansas.gov address for the login portal."
       ],
@@ -357,7 +357,7 @@
         },
         {
           "question": "How much does renewal cost?",
-          "answer": "The posted fee schedule lists $11 for MD/DO annual renewal, a reduced amount under Act 114 of 2023 stated to be in effect 7/1/2023 through 6/30/2026. The statutory annual fee under A.C.A. 17-95-411 is $70, which is also the cap; the fee is waived for active-duty military members."
+          "answer": "The posted fee schedule lists $11 for MD/DO annual renewal, a reduced amount under Act 114 of 2023 stated to be in effect 7/1/2023 through 6/30/2027. The statutory annual fee under A.C.A. 17-95-411 is $70, which is also the cap; the fee is waived for active-duty military members."
         },
         {
           "question": "Can I renew for more than one year at a time?",
@@ -379,7 +379,7 @@
         },
         {
           "url": "https://armedicalboard.adh.arkansas.gov/Professionals/pdf/Fees.pdf",
-          "what": "Official ASMB fee schedule PDF: MD/DO renewal $11, $50 late fee, Act 114 of 2023 reduction effective 7/1/2023 to 6/30/2026, misc fees"
+          "what": "Official ASMB fee schedule PDF: MD/DO renewal $11, $50 late fee, Act 114 of 2023 reduction effective 7/1/2023 to 6/30/2027, misc fees"
         },
         {
           "url": "https://armedicalboard.adh.arkansas.gov/Professionals/pdf/MD_AppPack.pdf",
@@ -393,24 +393,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Louisiana",
+          "slug": "louisiana",
+          "abbreviation": "LA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Missouri",
+          "slug": "missouri",
+          "abbreviation": "MO"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Oklahoma",
+          "slug": "oklahoma",
+          "abbreviation": "OK"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         }
       ]
     },
@@ -496,14 +496,14 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "Nevada",
-          "slug": "nevada",
-          "abbreviation": "NV"
-        },
-        {
           "name": "Arizona",
           "slug": "arizona",
           "abbreviation": "AZ"
+        },
+        {
+          "name": "Nevada",
+          "slug": "nevada",
+          "abbreviation": "NV"
         },
         {
           "name": "Oregon",
@@ -511,9 +511,9 @@
           "abbreviation": "OR"
         },
         {
-          "name": "Washington",
-          "slug": "washington",
-          "abbreviation": "WA"
+          "name": "Hawaii",
+          "slug": "hawaii",
+          "abbreviation": "HI"
         }
       ]
     },
@@ -599,24 +599,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Kansas",
+          "slug": "kansas",
+          "abbreviation": "KS"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "New Mexico",
+          "slug": "new-mexico",
+          "abbreviation": "NM"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Utah",
+          "slug": "utah",
+          "abbreviation": "UT"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wyoming",
+          "slug": "wyoming",
+          "abbreviation": "WY"
         }
       ]
     },
@@ -702,24 +702,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
-        },
-        {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
-        },
-        {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Massachusetts",
+          "slug": "massachusetts",
+          "abbreviation": "MA"
         },
         {
           "name": "New York",
           "slug": "new-york",
           "abbreviation": "NY"
+        },
+        {
+          "name": "Rhode Island",
+          "slug": "rhode-island",
+          "abbreviation": "RI"
+        },
+        {
+          "name": "New Jersey",
+          "slug": "new-jersey",
+          "abbreviation": "NJ"
         }
       ]
     },
@@ -806,24 +806,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Maryland",
+          "slug": "maryland",
+          "abbreviation": "MD"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "New Jersey",
+          "slug": "new-jersey",
+          "abbreviation": "NJ"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Pennsylvania",
+          "slug": "pennsylvania",
+          "abbreviation": "PA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "District of Columbia",
+          "slug": "district-of-columbia",
+          "abbreviation": "DC"
         }
       ]
     },
@@ -910,24 +910,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Maryland",
+          "slug": "maryland",
+          "abbreviation": "MD"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Virginia",
+          "slug": "virginia",
+          "abbreviation": "VA"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Delaware",
+          "slug": "delaware",
+          "abbreviation": "DE"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Pennsylvania",
+          "slug": "pennsylvania",
+          "abbreviation": "PA"
         }
       ]
     },
@@ -1118,14 +1118,9 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
-        },
-        {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Alabama",
+          "slug": "alabama",
+          "abbreviation": "AL"
         },
         {
           "name": "Florida",
@@ -1133,9 +1128,14 @@
           "abbreviation": "FL"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "South Carolina",
+          "slug": "south-carolina",
+          "abbreviation": "SC"
+        },
+        {
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         }
       ]
     },
@@ -1222,19 +1222,19 @@
           "abbreviation": "CA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Alaska",
+          "slug": "alaska",
+          "abbreviation": "AK"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Washington",
+          "slug": "washington",
+          "abbreviation": "WA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Oregon",
+          "slug": "oregon",
+          "abbreviation": "OR"
         }
       ]
     },
@@ -1320,24 +1320,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Montana",
+          "slug": "montana",
+          "abbreviation": "MT"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Washington",
+          "slug": "washington",
+          "abbreviation": "WA"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Utah",
+          "slug": "utah",
+          "abbreviation": "UT"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wyoming",
+          "slug": "wyoming",
+          "abbreviation": "WY"
         }
       ]
     },
@@ -1424,24 +1424,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Indiana",
+          "slug": "indiana",
+          "abbreviation": "IN"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Iowa",
+          "slug": "iowa",
+          "abbreviation": "IA"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Missouri",
+          "slug": "missouri",
+          "abbreviation": "MO"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wisconsin",
+          "slug": "wisconsin",
+          "abbreviation": "WI"
         }
       ]
     },
@@ -1527,24 +1527,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Illinois",
+          "slug": "illinois",
+          "abbreviation": "IL"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Kentucky",
+          "slug": "kentucky",
+          "abbreviation": "KY"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Michigan",
+          "slug": "michigan",
+          "abbreviation": "MI"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Ohio",
+          "slug": "ohio",
+          "abbreviation": "OH"
         }
       ]
     },
@@ -1630,24 +1630,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Illinois",
+          "slug": "illinois",
+          "abbreviation": "IL"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Minnesota",
+          "slug": "minnesota",
+          "abbreviation": "MN"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Nebraska",
+          "slug": "nebraska",
+          "abbreviation": "NE"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wisconsin",
+          "slug": "wisconsin",
+          "abbreviation": "WI"
         }
       ]
     },
@@ -1733,24 +1733,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Colorado",
+          "slug": "colorado",
+          "abbreviation": "CO"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Missouri",
+          "slug": "missouri",
+          "abbreviation": "MO"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Nebraska",
+          "slug": "nebraska",
+          "abbreviation": "NE"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Oklahoma",
+          "slug": "oklahoma",
+          "abbreviation": "OK"
         }
       ]
     },
@@ -1841,24 +1841,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Indiana",
+          "slug": "indiana",
+          "abbreviation": "IN"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Ohio",
+          "slug": "ohio",
+          "abbreviation": "OH"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "West Virginia",
+          "slug": "west-virginia",
+          "abbreviation": "WV"
         }
       ]
     },
@@ -1949,9 +1949,14 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Arkansas",
+          "slug": "arkansas",
+          "abbreviation": "AR"
+        },
+        {
+          "name": "Mississippi",
+          "slug": "mississippi",
+          "abbreviation": "MS"
         },
         {
           "name": "Texas",
@@ -1959,14 +1964,9 @@
           "abbreviation": "TX"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
-        },
-        {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Alabama",
+          "slug": "alabama",
+          "abbreviation": "AL"
         }
       ]
     },
@@ -2052,24 +2052,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "New Hampshire",
+          "slug": "new-hampshire",
+          "abbreviation": "NH"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Vermont",
+          "slug": "vermont",
+          "abbreviation": "VT"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Massachusetts",
+          "slug": "massachusetts",
+          "abbreviation": "MA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Rhode Island",
+          "slug": "rhode-island",
+          "abbreviation": "RI"
         }
       ]
     },
@@ -2156,24 +2156,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "District of Columbia",
+          "slug": "district-of-columbia",
+          "abbreviation": "DC"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Delaware",
+          "slug": "delaware",
+          "abbreviation": "DE"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Pennsylvania",
+          "slug": "pennsylvania",
+          "abbreviation": "PA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Virginia",
+          "slug": "virginia",
+          "abbreviation": "VA"
         }
       ]
     },
@@ -2259,24 +2259,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Connecticut",
+          "slug": "connecticut",
+          "abbreviation": "CT"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "New Hampshire",
+          "slug": "new-hampshire",
+          "abbreviation": "NH"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Rhode Island",
+          "slug": "rhode-island",
+          "abbreviation": "RI"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Vermont",
+          "slug": "vermont",
+          "abbreviation": "VT"
         }
       ]
     },
@@ -2363,24 +2363,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Indiana",
+          "slug": "indiana",
+          "abbreviation": "IN"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Ohio",
+          "slug": "ohio",
+          "abbreviation": "OH"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Wisconsin",
+          "slug": "wisconsin",
+          "abbreviation": "WI"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Minnesota",
+          "slug": "minnesota",
+          "abbreviation": "MN"
         }
       ]
     },
@@ -2471,24 +2471,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Iowa",
+          "slug": "iowa",
+          "abbreviation": "IA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "North Dakota",
+          "slug": "north-dakota",
+          "abbreviation": "ND"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "South Dakota",
+          "slug": "south-dakota",
+          "abbreviation": "SD"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wisconsin",
+          "slug": "wisconsin",
+          "abbreviation": "WI"
         }
       ]
     },
@@ -2571,24 +2571,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Alabama",
+          "slug": "alabama",
+          "abbreviation": "AL"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Arkansas",
+          "slug": "arkansas",
+          "abbreviation": "AR"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Louisiana",
+          "slug": "louisiana",
+          "abbreviation": "LA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         }
       ]
     },
@@ -2675,24 +2675,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Arkansas",
+          "slug": "arkansas",
+          "abbreviation": "AR"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Illinois",
+          "slug": "illinois",
+          "abbreviation": "IL"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Iowa",
+          "slug": "iowa",
+          "abbreviation": "IA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Kansas",
+          "slug": "kansas",
+          "abbreviation": "KS"
         }
       ]
     },
@@ -2779,24 +2779,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Idaho",
+          "slug": "idaho",
+          "abbreviation": "ID"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "North Dakota",
+          "slug": "north-dakota",
+          "abbreviation": "ND"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "South Dakota",
+          "slug": "south-dakota",
+          "abbreviation": "SD"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wyoming",
+          "slug": "wyoming",
+          "abbreviation": "WY"
         }
       ]
     },
@@ -2883,24 +2883,24 @@
       "verified": "2026-08",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Iowa",
+          "slug": "iowa",
+          "abbreviation": "IA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Kansas",
+          "slug": "kansas",
+          "abbreviation": "KS"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "South Dakota",
+          "slug": "south-dakota",
+          "abbreviation": "SD"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wyoming",
+          "slug": "wyoming",
+          "abbreviation": "WY"
         }
       ]
     },
@@ -2987,24 +2987,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
+          "name": "Arizona",
+          "slug": "arizona",
+          "abbreviation": "AZ"
+        },
+        {
           "name": "California",
           "slug": "california",
           "abbreviation": "CA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Idaho",
+          "slug": "idaho",
+          "abbreviation": "ID"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
-        },
-        {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Utah",
+          "slug": "utah",
+          "abbreviation": "UT"
         }
       ]
     },
@@ -3095,24 +3095,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Maine",
+          "slug": "maine",
+          "abbreviation": "ME"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Massachusetts",
+          "slug": "massachusetts",
+          "abbreviation": "MA"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Vermont",
+          "slug": "vermont",
+          "abbreviation": "VT"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Connecticut",
+          "slug": "connecticut",
+          "abbreviation": "CT"
         }
       ]
     },
@@ -3199,24 +3199,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
-        },
-        {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
-        },
-        {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Delaware",
+          "slug": "delaware",
+          "abbreviation": "DE"
         },
         {
           "name": "New York",
           "slug": "new-york",
           "abbreviation": "NY"
+        },
+        {
+          "name": "Pennsylvania",
+          "slug": "pennsylvania",
+          "abbreviation": "PA"
+        },
+        {
+          "name": "Connecticut",
+          "slug": "connecticut",
+          "abbreviation": "CT"
         }
       ]
     },
@@ -3307,24 +3307,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Arizona",
+          "slug": "arizona",
+          "abbreviation": "AZ"
+        },
+        {
+          "name": "Colorado",
+          "slug": "colorado",
+          "abbreviation": "CO"
+        },
+        {
+          "name": "Oklahoma",
+          "slug": "oklahoma",
+          "abbreviation": "OK"
         },
         {
           "name": "Texas",
           "slug": "texas",
           "abbreviation": "TX"
-        },
-        {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
-        },
-        {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
         }
       ]
     },
@@ -3425,9 +3425,9 @@
           "abbreviation": "PA"
         },
         {
-          "name": "Massachusetts",
-          "slug": "massachusetts",
-          "abbreviation": "MA"
+          "name": "Vermont",
+          "slug": "vermont",
+          "abbreviation": "VT"
         }
       ]
     },
@@ -3517,24 +3517,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "South Carolina",
+          "slug": "south-carolina",
+          "abbreviation": "SC"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Virginia",
+          "slug": "virginia",
+          "abbreviation": "VA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Georgia",
+          "slug": "georgia",
+          "abbreviation": "GA"
         }
       ]
     },
@@ -3624,24 +3624,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Minnesota",
+          "slug": "minnesota",
+          "abbreviation": "MN"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Montana",
+          "slug": "montana",
+          "abbreviation": "MT"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "South Dakota",
+          "slug": "south-dakota",
+          "abbreviation": "SD"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Wyoming",
+          "slug": "wyoming",
+          "abbreviation": "WY"
         }
       ]
     },
@@ -3731,24 +3731,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Indiana",
+          "slug": "indiana",
+          "abbreviation": "IN"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Kentucky",
+          "slug": "kentucky",
+          "abbreviation": "KY"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Pennsylvania",
+          "slug": "pennsylvania",
+          "abbreviation": "PA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "West Virginia",
+          "slug": "west-virginia",
+          "abbreviation": "WV"
         }
       ]
     },
@@ -3835,24 +3835,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Arkansas",
+          "slug": "arkansas",
+          "abbreviation": "AR"
+        },
+        {
+          "name": "Kansas",
+          "slug": "kansas",
+          "abbreviation": "KS"
+        },
+        {
+          "name": "New Mexico",
+          "slug": "new-mexico",
+          "abbreviation": "NM"
         },
         {
           "name": "Texas",
           "slug": "texas",
           "abbreviation": "TX"
-        },
-        {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
-        },
-        {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
         }
       ]
     },
@@ -3944,19 +3944,19 @@
           "abbreviation": "CA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Idaho",
+          "slug": "idaho",
+          "abbreviation": "ID"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Washington",
+          "slug": "washington",
+          "abbreviation": "WA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Alaska",
+          "slug": "alaska",
+          "abbreviation": "AK"
         }
       ]
     },
@@ -4042,24 +4042,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
-        },
-        {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
-        },
-        {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "New Jersey",
+          "slug": "new-jersey",
+          "abbreviation": "NJ"
         },
         {
           "name": "New York",
           "slug": "new-york",
           "abbreviation": "NY"
+        },
+        {
+          "name": "Ohio",
+          "slug": "ohio",
+          "abbreviation": "OH"
+        },
+        {
+          "name": "Maryland",
+          "slug": "maryland",
+          "abbreviation": "MD"
         }
       ]
     },
@@ -4145,19 +4145,19 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Connecticut",
+          "slug": "connecticut",
+          "abbreviation": "CT"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Massachusetts",
+          "slug": "massachusetts",
+          "abbreviation": "MA"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "New Hampshire",
+          "slug": "new-hampshire",
+          "abbreviation": "NH"
         },
         {
           "name": "New York",
@@ -4253,14 +4253,14 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Georgia",
+          "slug": "georgia",
+          "abbreviation": "GA"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "North Carolina",
+          "slug": "north-carolina",
+          "abbreviation": "NC"
         },
         {
           "name": "Florida",
@@ -4268,9 +4268,9 @@
           "abbreviation": "FL"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Tennessee",
+          "slug": "tennessee",
+          "abbreviation": "TN"
         }
       ]
     },
@@ -4357,24 +4357,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Minnesota",
+          "slug": "minnesota",
+          "abbreviation": "MN"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Nebraska",
+          "slug": "nebraska",
+          "abbreviation": "NE"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "North Dakota",
+          "slug": "north-dakota",
+          "abbreviation": "ND"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Montana",
+          "slug": "montana",
+          "abbreviation": "MT"
         }
       ]
     },
@@ -4460,24 +4460,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Kentucky",
+          "slug": "kentucky",
+          "abbreviation": "KY"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Mississippi",
+          "slug": "mississippi",
+          "abbreviation": "MS"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "North Carolina",
+          "slug": "north-carolina",
+          "abbreviation": "NC"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Virginia",
+          "slug": "virginia",
+          "abbreviation": "VA"
         }
       ]
     },
@@ -4567,9 +4567,9 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "Oklahoma",
-          "slug": "oklahoma",
-          "abbreviation": "OK"
+          "name": "Louisiana",
+          "slug": "louisiana",
+          "abbreviation": "LA"
         },
         {
           "name": "New Mexico",
@@ -4577,9 +4577,9 @@
           "abbreviation": "NM"
         },
         {
-          "name": "Louisiana",
-          "slug": "louisiana",
-          "abbreviation": "LA"
+          "name": "Oklahoma",
+          "slug": "oklahoma",
+          "abbreviation": "OK"
         },
         {
           "name": "Arkansas",
@@ -4671,24 +4671,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Arizona",
+          "slug": "arizona",
+          "abbreviation": "AZ"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Colorado",
+          "slug": "colorado",
+          "abbreviation": "CO"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Nevada",
+          "slug": "nevada",
+          "abbreviation": "NV"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Idaho",
+          "slug": "idaho",
+          "abbreviation": "ID"
         }
       ]
     },
@@ -4774,24 +4774,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
-        },
-        {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
-        },
-        {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "New Hampshire",
+          "slug": "new-hampshire",
+          "abbreviation": "NH"
         },
         {
           "name": "New York",
           "slug": "new-york",
           "abbreviation": "NY"
+        },
+        {
+          "name": "Massachusetts",
+          "slug": "massachusetts",
+          "abbreviation": "MA"
+        },
+        {
+          "name": "Maine",
+          "slug": "maine",
+          "abbreviation": "ME"
         }
       ]
     },
@@ -4877,24 +4877,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Maryland",
+          "slug": "maryland",
+          "abbreviation": "MD"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "North Carolina",
+          "slug": "north-carolina",
+          "abbreviation": "NC"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "West Virginia",
+          "slug": "west-virginia",
+          "abbreviation": "WV"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "District of Columbia",
+          "slug": "district-of-columbia",
+          "abbreviation": "DC"
         }
       ]
     },
@@ -4985,24 +4985,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Idaho",
+          "slug": "idaho",
+          "abbreviation": "ID"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Oregon",
+          "slug": "oregon",
+          "abbreviation": "OR"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Alaska",
+          "slug": "alaska",
+          "abbreviation": "AK"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Montana",
+          "slug": "montana",
+          "abbreviation": "MT"
         }
       ]
     },
@@ -5088,24 +5088,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Kentucky",
+          "slug": "kentucky",
+          "abbreviation": "KY"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Ohio",
+          "slug": "ohio",
+          "abbreviation": "OH"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Virginia",
+          "slug": "virginia",
+          "abbreviation": "VA"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Pennsylvania",
+          "slug": "pennsylvania",
+          "abbreviation": "PA"
         }
       ]
     },
@@ -5195,24 +5195,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Illinois",
+          "slug": "illinois",
+          "abbreviation": "IL"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Iowa",
+          "slug": "iowa",
+          "abbreviation": "IA"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Michigan",
+          "slug": "michigan",
+          "abbreviation": "MI"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "Minnesota",
+          "slug": "minnesota",
+          "abbreviation": "MN"
         }
       ]
     },
@@ -5299,24 +5299,24 @@
       "verified": "2026-08 (single-source)",
       "relatedStates": [
         {
-          "name": "California",
-          "slug": "california",
-          "abbreviation": "CA"
+          "name": "Colorado",
+          "slug": "colorado",
+          "abbreviation": "CO"
         },
         {
-          "name": "Texas",
-          "slug": "texas",
-          "abbreviation": "TX"
+          "name": "Montana",
+          "slug": "montana",
+          "abbreviation": "MT"
         },
         {
-          "name": "Florida",
-          "slug": "florida",
-          "abbreviation": "FL"
+          "name": "Nebraska",
+          "slug": "nebraska",
+          "abbreviation": "NE"
         },
         {
-          "name": "New York",
-          "slug": "new-york",
-          "abbreviation": "NY"
+          "name": "South Dakota",
+          "slug": "south-dakota",
+          "abbreviation": "SD"
         }
       ]
     }

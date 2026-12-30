@@ -132,6 +132,24 @@ function feeShort(state) {
   return m ? m[0].replace(/\.00$/, '') : null;
 }
 
+// The fee and CME hours for the guide's opening lines. The printed fee is the
+// first one in the record; where that is the MD fee only, it says so.
+function leadFacts(state) {
+  const fee = feeShort(state);
+  if (!fee) return '';
+  const first = state.renewalFee.split(/[;]|\.\s/)[0];
+  const mdOnly = /\bMDs?\b/.test(first) && !/\bDOs?\b/.test(first);
+  // MD and DO hours differ in a split state; the facts below give both.
+  const cme = state.cmeHours == null || state.cmeSplit ? '' : `, ${cmeMetaPhrase(state)}`;
+  return ` Renewal fee: ${fee}${mdOnly ? ' (MD)' : ''}${cme}.`;
+}
+
+// "Biennial (2 years)" for the opening sentence; the facts below carry the exceptions.
+function cycleShort(state) {
+  const cycle = state.renewalCycle || '';
+  return cycle.match(/^\w+ \(\d+ years?\)/)?.[0] || cycle || 'See board';
+}
+
 function getCmeDisplay(state) {
   if (state.cmeHours === 0) return 'No CME hours required';
   if (state.cmeHours == null) return 'See board';
@@ -461,6 +479,8 @@ function generateStatePage(state, allStates, template) {
     // filled in the fragment pass below; listing it here with '' deleted the
     // placeholder before that pass ran, leaving the hero sentence empty.
     '{{VERIFIED_DATE}}': (state.verified && state.verified.startsWith('2026-08')) ? 'August 2026' : 'recently',
+    '{{CYCLE_SHORT}}': cycleShort(state),
+    '{{LEAD_FACTS}}': escapeHtml(leadFacts(state)),
     '{{FEE_SHORT}}': feeShort(state) || 'see board',
     '{{PAGE_TITLE}}': escapeHtml(pageTitle(state)),
     '{{PAGE_DESCRIPTION}}': escapeHtml(pageDescription(state)),
