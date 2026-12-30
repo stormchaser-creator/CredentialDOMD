@@ -291,6 +291,7 @@ a:hover { color: var(--emerald-light); }
 
 /* GUIDE EMAIL CAPTURE */
 .guide-capture { background: linear-gradient(135deg, var(--bg-card) 0%, rgba(16, 185, 129, 0.06) 100%); border: 1px solid var(--emerald-border); border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 48px; }
+#guide-email { scroll-margin-top: 120px; }
 .guide-capture h2 { font-size: 20px; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.3px; }
 .guide-capture p { color: var(--text-secondary); font-size: 15px; margin-bottom: 18px; }
 .guide-form { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -407,7 +408,7 @@ a:hover { color: var(--emerald-light); }
       Minnesota (MN)
     </div>
     <h1>Minnesota <span class="accent">Medical License Renewal</span></h1>
-    <p class="hero-subtitle hero-subtitle--lead">Annual (1 year) renewal through the Minnesota Board of Medical Practice. Verified from the board's own pages, August 2026.</p>
+    <p class="hero-subtitle hero-subtitle--lead">Annual (1 year) renewal through the Minnesota Board of Medical Practice. Renewal fee: $192, 75 hours of CME. Verified from the board's own pages, August 2026.</p>
     <!-- The guides take most of the site's traffic and used to say nothing about
          the product or its price. Paid mode paints the founding offer here; off
          mode renders nothing, so the page is unchanged until launch copy is on. -->
@@ -416,6 +417,8 @@ a:hover { color: var(--emerald-light); }
          reminder just below (2026-12-03); the guide offer follows the facts. -->
     <p class="hero-subtitle hero-subtitle--detail">The annual renewal cycle ends on the last day of your birth month.</p>
     <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;">
+      <!-- The guide form sits below the reminder and the facts (2026-12-03), about three phone screens down. -->
+      <a href="#guide-email" class="hero-portal-link">Email me this guide, free &darr;</a>
       <a href="/cme/" class="hero-portal-link">Browse CME resources &rarr;</a>
       <a href="/locums" class="hero-portal-link">Working locums? See the practice tools &rarr;</a>
       <a href="/states/physician-assistant/minnesota" class="hero-portal-link">Physician assistant? Minnesota PA guide &rarr;</a>
@@ -651,21 +654,21 @@ a:hover { color: var(--emerald-light); }
 <section class="container related-states">
   <h2 class="content-section" style="margin-bottom:20px">Medical License Renewal in Nearby States</h2>
   <div class="related-grid">
-    <a href="/states/california" class="related-card">
-      <span class="state-abbr">CA</span>
-      <span class="state-name">California License Renewal</span>
+    <a href="/states/iowa" class="related-card">
+      <span class="state-abbr">IA</span>
+      <span class="state-name">Iowa License Renewal</span>
     </a>
-    <a href="/states/texas" class="related-card">
-      <span class="state-abbr">TX</span>
-      <span class="state-name">Texas License Renewal</span>
+    <a href="/states/north-dakota" class="related-card">
+      <span class="state-abbr">ND</span>
+      <span class="state-name">North Dakota License Renewal</span>
     </a>
-    <a href="/states/florida" class="related-card">
-      <span class="state-abbr">FL</span>
-      <span class="state-name">Florida License Renewal</span>
+    <a href="/states/south-dakota" class="related-card">
+      <span class="state-abbr">SD</span>
+      <span class="state-name">South Dakota License Renewal</span>
     </a>
-    <a href="/states/new-york" class="related-card">
-      <span class="state-abbr">NY</span>
-      <span class="state-name">New York License Renewal</span>
+    <a href="/states/wisconsin" class="related-card">
+      <span class="state-abbr">WI</span>
+      <span class="state-name">Wisconsin License Renewal</span>
     </a>
   </div>
 </section>

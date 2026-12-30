@@ -283,6 +283,7 @@ a:hover { color: var(--emerald-light); }
 
 /* GUIDE EMAIL CAPTURE */
 .guide-capture { background: linear-gradient(135deg, var(--bg-card) 0%, rgba(16, 185, 129, 0.06) 100%); border: 1px solid var(--emerald-border); border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 48px; }
+#guide-email { scroll-margin-top: 120px; }
 .guide-capture h2 { font-size: 20px; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.3px; }
 .guide-capture p { color: var(--text-secondary); font-size: 15px; margin-bottom: 18px; }
 .guide-form { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -399,7 +400,7 @@ a:hover { color: var(--emerald-light); }
       California (CA)
     </div>
     <h1>California <span class="accent">Medical License Renewal</span></h1>
-    <p class="hero-subtitle hero-subtitle--lead">Biennial (2 years), both MD (MBC) and DO (OMBC) renewal through the Medical Board of California. Verified from the board's own pages, August 2026.</p>
+    <p class="hero-subtitle hero-subtitle--lead">Biennial (2 years) renewal through the Medical Board of California. Renewal fee: $1,206 (MD). Verified from the board's own pages, August 2026.</p>
     <!-- The guides take most of the site's traffic and used to say nothing about
          the product or its price. Paid mode paints the founding offer here; off
          mode renders nothing, so the page is unchanged until launch copy is on. -->
@@ -408,6 +409,8 @@ a:hover { color: var(--emerald-light); }
          reminder just below (2026-12-03); the guide offer follows the facts. -->
     <p class="hero-subtitle hero-subtitle--detail">MD licenses expire on the last day of the month the license was originally issued, every two years; DO licenses renew on a biennial cycle through BreEZe.</p>
     <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;">
+      <!-- The guide form sits below the reminder and the facts (2026-12-03), about three phone screens down. -->
+      <a href="#guide-email" class="hero-portal-link">Email me this guide, free &darr;</a>
       <a href="/cme/" class="hero-portal-link">Browse CME resources &rarr;</a>
       <a href="/locums" class="hero-portal-link">Working locums? See the practice tools &rarr;</a>
       <a href="/states/physician-assistant/california" class="hero-portal-link">Physician assistant? California PA guide &rarr;</a>
@@ -640,21 +643,21 @@ a:hover { color: var(--emerald-light); }
 <section class="container related-states">
   <h2 class="content-section" style="margin-bottom:20px">Medical License Renewal in Nearby States</h2>
   <div class="related-grid">
-    <a href="/states/nevada" class="related-card">
-      <span class="state-abbr">NV</span>
-      <span class="state-name">Nevada License Renewal</span>
-    </a>
     <a href="/states/arizona" class="related-card">
       <span class="state-abbr">AZ</span>
       <span class="state-name">Arizona License Renewal</span>
+    </a>
+    <a href="/states/nevada" class="related-card">
+      <span class="state-abbr">NV</span>
+      <span class="state-name">Nevada License Renewal</span>
     </a>
     <a href="/states/oregon" class="related-card">
       <span class="state-abbr">OR</span>
       <span class="state-name">Oregon License Renewal</span>
     </a>
-    <a href="/states/washington" class="related-card">
-      <span class="state-abbr">WA</span>
-      <span class="state-name">Washington License Renewal</span>
+    <a href="/states/hawaii" class="related-card">
+      <span class="state-abbr">HI</span>
+      <span class="state-name">Hawaii License Renewal</span>
     </a>
   </div>
 </section>
