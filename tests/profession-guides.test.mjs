@@ -197,3 +197,14 @@ test('every guide title fits 60 characters and every description 155, each uniqu
   assert.equal(titles.size, 153, 'titles are unique');
   assert.equal(descriptions.size, 153, 'descriptions are unique');
 });
+
+test('nearby state links reach every guide, not the same four large states', async () => {
+  const { states } = JSON.parse(fs.readFileSync(new URL('../landing/states/states-data.json', import.meta.url), 'utf8'));
+  const inbound = new Map(states.map(s => [s.slug, 0]));
+  for (const s of states) {
+    assert.equal(new Set(s.relatedStates.map(r => r.slug)).size, 4, s.slug);
+    for (const r of s.relatedStates) { assert.notEqual(r.slug, s.slug); inbound.set(r.slug, inbound.get(r.slug) + 1); }
+  }
+  assert.equal(inbound.size, 51);
+  for (const [slug, n] of inbound) assert.ok(n >= 2, `${slug} is linked from ${n} guides`);
+});
