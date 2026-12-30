@@ -46,6 +46,9 @@ accounts and legacy continuity members sign in as before.
    from the first one. Everyone else logs in with the email code.
 4. **docs@**: an account made from a Stripe-typed email files nothing until its owner signs
    in once with the email code (`pay_first_email_unproven`).
+5. **Abandoned**: an opened Checkout that expires unpaid is one `CHECKOUT ABANDONED` line in the
+   owner's email (`20261230030000_checkout_abandoned_notice.sql`), unless the same address opened
+   another within a day. Nothing is sent to the visitor, whose name and email are not known.
 
 Pay-first events that arrive before the account exists answer 503, so Stripe sends them
 again (for up to 3 days); the sweep and the return page finish the job anyway.

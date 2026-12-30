@@ -159,13 +159,16 @@ TEXT_KINDS = ('waitlist', 'guide only', 'renewal reminder', 'founding', 'app pro
               'LIFETIME GIFT CLAIMED', 'REFUND NEEDS SUPPORT', 'REFUND UNFINISHED',
               # Pay-first sign-up (20261120190000): a payment whose account is not
               # finished, one only the owner can finish, and a dispute.
-              'PAID, NO LOGIN YET', 'SIGN-UP NEEDS YOU', 'DISPUTE OPENED')
+              'PAID, NO LOGIN YET', 'SIGN-UP NEEDS YOU', 'DISPUTE OPENED',
+              # A Checkout opened and left unpaid (20261230030000; the email reports it).
+              'CHECKOUT ABANDONED')
 MONEY = {
     'PAID, NO LOGIN YET': ('paid, no login yet', 'paid, no login yet'),
     'SIGN-UP NEEDS YOU': ('paid sign-up needing you', 'paid sign-ups needing you'),
     'DISPUTE OPENED': ('dispute opened', 'disputes opened'),
     'PAID': ('paid', 'paid'),
     'CHECKOUT STARTED': ('checkout started', 'checkouts started'),
+    'CHECKOUT ABANDONED': ('checkout abandoned', 'checkouts abandoned'),
     'SUBSCRIPTION ACTIVE': ('subscription active without a recorded payment', 'subscriptions active without a recorded payment'),
     'LIFETIME GIFT CLAIMED': ('lifetime gift claimed', 'lifetime gifts claimed'),
     'INVITE SENT': ('invitation sent', 'invitations sent'),

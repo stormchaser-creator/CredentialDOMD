@@ -25,6 +25,7 @@ const MONEY = [
   ['DISPUTE OPENED', 'dispute opened', 'disputes opened'],
   ['PAID', 'paid', 'paid'],
   ['CHECKOUT STARTED', 'checkout started', 'checkouts started'],
+  ['CHECKOUT ABANDONED', 'checkout abandoned', 'checkouts abandoned'],
   ['SUBSCRIPTION ACTIVE', 'subscription active without a recorded payment', 'subscriptions active without a recorded payment'],
   ['LIFETIME GIFT CLAIMED', 'lifetime gift claimed', 'lifetime gifts claimed'],
   ['INVITE SENT', 'invitation sent', 'invitations sent'],
