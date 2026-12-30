@@ -53,7 +53,7 @@ test('public phase updates use only validated annual prices and distinguish capa
   assert.equal(offerPresentation(offer('founding','temporarily_full')).priceLine, null);
   assert.equal(offerPresentation(offer('founding','temporarily_full')).renewal, null);
   assert.equal(offerPresentation(offer('earlybird','paused')).renewal, null);
-  assert.match(offerPresentation(offer('earlybird','paused')).status, /checkout is paused/);
+  assert.match(offerPresentation(offer('earlybird','paused')).status, /^Sign up is not open right now\./);
   for (const patch of [{schemaVersion:2},{phase:'<img src=x>'},{annualCents:1},{annualCents:14900},
     {checkoutEnabled:'true'},{availability:'unknown'},{checkoutEnabled:false},{availability:'paused'},
     {phase:'earlybird',annualCents:14900,availability:'temporarily_full'}]) {
@@ -67,9 +67,9 @@ test('a verified pause retains the actual phase and price instead of hiding them
     await createOfferUpdater(dom, endpoint, { fetchImpl: async () => Response.json(offer(phase, 'paused')) })();
     assert.equal(dom.nodes.price[0].textContent, price);
     assert.ok(dom.nodes['hero-headline'][0].textContent.includes(`${price}/year`));
-    assert.match(dom.statuses[0].textContent, /Paid checkout is paused/);
-    // PUBLIC-001: a paused account is held until checkout reopens, and the page says so.
-    assert.match(dom.statuses[0].textContent, /An account you create today opens when checkout reopens and your payment completes\./);
+    // Pay first: while paused no account can be made, and the page says so
+    // without promising one for later (audit 2026-11-29, replacing PUBLIC-001's wording).
+    assert.equal(dom.statuses[0].textContent, 'Sign up is not open right now. No payment is taken, and creating an account is not offered while it is closed.');
     assert.equal(dom.actions[0].textContent, 'Sign up today');
     if (phase === 'founding') assert.equal(dom.nodes['review-action'][0].textContent, 'See the $99 founding plan');
     else assert.doesNotMatch(JSON.stringify(dom.nodes), /\$99|first 100|founding/i);
@@ -77,7 +77,8 @@ test('a verified pause retains the actual phase and price instead of hiding them
   const held = offerPresentation(offer('founding', 'temporarily_full'));
   assert.equal(held.price, '$99');
   assert.match(held.status, /temporarily unavailable/);
-  assert.match(held.status, /does not reserve/);
+  assert.match(held.status, /Sign up is not open right now, and creating an account is not offered while it is closed\./);
+  assert.doesNotMatch(held.status, /does not reserve/);
   assert.doesNotMatch(held.status, /spots left|places remaining|available now/i);
 });
 

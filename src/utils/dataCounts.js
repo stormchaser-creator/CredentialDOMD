@@ -31,3 +31,6 @@ export function recordCounts(data, collectionKeys) {
 }
 
 export const totalOf = (counts) => counts.reduce((n, c) => n + c.count, 0);
+
+/** No record the physician entered, in any counted collection: Home shows its one first-run card. */
+export const hasNoRecords = (data, collectionKeys) => totalOf(recordCounts(data, collectionKeys)) === 0;
