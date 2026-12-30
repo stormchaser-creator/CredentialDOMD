@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BILLING_RETURN_DELAYS_MS, clearBillingReturn, membershipLanded, readBillingReturn } from "../utils/billingReturn.js";
+import { BILLING_RETURN_DELAYS_MS, clearBillingReturn, membershipLanded, readBillingReturn, readJoinedReturn } from "../utils/billingReturn.js";
 import { reportFunnelStep } from "../utils/funnelEvents.js";
 
 /**
@@ -12,7 +12,8 @@ import { reportFunnelStep } from "../utils/funnelEvents.js";
 export function useBillingReturn(limitedLaunch, accountId, { win = globalThis.window, delays = BILLING_RETURN_DELAYS_MS } = {}) {
   const [state, setState] = useState(() => {
     const kind = limitedLaunch?.enabled ? readBillingReturn(win?.location?.search) : null;
-    return kind ? { kind, phase: kind === "complete" ? "confirming" : "canceled", round: 0, dismissed: false } : null;
+    // joined: back from pay first sign-up, already settled (billingReturn.js).
+    return kind ? { kind, joined: readJoinedReturn(win?.location?.search), phase: kind === "complete" ? "confirming" : "canceled", round: 0, dismissed: false } : null;
   });
   const access = limitedLaunch?.access ?? null;
   const landed = state?.kind === "complete" && membershipLanded(access);
@@ -60,6 +61,7 @@ export function useBillingReturn(limitedLaunch, accountId, { win = globalThis.wi
   if (state.dismissed && !(state.kind === "complete" && phase !== "confirmed")) return null;
   return {
     kind: state.kind,
+    joined: state.joined === true,
     phase,
     dismissed: state.dismissed,
     // A beta holder's opt-in is charged at the beta's end, not at Checkout.

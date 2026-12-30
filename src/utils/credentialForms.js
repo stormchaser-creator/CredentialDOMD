@@ -53,8 +53,19 @@ export function licenseTypeTab(degreeType) {
   return { key: "medical", label: "Medical Licenses", match: (i) => PHYSICIAN_TAB_RE.test(i.type || "") };
 }
 
-/** The licence form. `records` feed the "Replaced by" picker. */
-export function licenseFields({ degreeType, records = [], physicianName } = {}) {
+// The first licence asks for these four only (Type, State and Expires are
+// required, License # is not). Every other field is marked `more`, and the
+// Add form folds it behind "More details" (CrudSection). Later licences and
+// every edit keep the full form.
+export const FIRST_LICENSE_KEYS = Object.freeze(["type", "licenseNumber", "state", "expirationDate"]);
+
+/** The licence form. `records` feed the "Replaced by" picker. `firstLicense` folds the rest behind "More details". */
+export function licenseFields({ degreeType, records = [], physicianName, firstLicense = false } = {}) {
+  const fields = allLicenseFields({ degreeType, records, physicianName });
+  return firstLicense ? fields.map((f) => (FIRST_LICENSE_KEYS.includes(f.key) ? f : { ...f, more: true })) : fields;
+}
+
+function allLicenseFields({ degreeType, records, physicianName }) {
   const life = lifecycleFields({ sectionKey: "licenses", records, labelOf: (r) => plainLabel(r, physicianName, "licenses"), dateNoun: "Expiration" });
   return [
     // No profession chosen: every profession's types, never the physician

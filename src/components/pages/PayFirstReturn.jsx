@@ -35,14 +35,15 @@ export default function PayFirstReturn({ sessionId, linkTicket, supabaseUrl, onL
         done.current = true;
         if (await signInWithTicket({ signIn, setActive, ticket: answer.ticket })) {
           forgetNonce();
-          // The existing notice confirms the membership once it shows (billingReturn.js).
+          // billing=joined: the app opens with one line and "Add your first license" (billingReturn.js).
           try { history.replaceState(history.state, "", afterSignupReturn(window.location)); } catch { /* Stays as is. */ }
           return;
         }
         setPhase("login");
         return;
       }
-      if (["login", "already_member"].includes(answer.state)) { done.current = true; setPhase(answer.state); return; }
+      // "delayed" is the owner's to resolve (needs_owner): asking again changes nothing.
+      if (["login", "already_member", "delayed"].includes(answer.state)) { done.current = true; setPhase(answer.state); return; }
       step += 1;
       if (step >= PAY_FIRST_RETURN_DELAYS_MS.length) { setPhase("still"); step = PAY_FIRST_RETURN_DELAYS_MS.length - 1; }
       timer = setTimeout(ask, PAY_FIRST_RETURN_DELAYS_MS[step]);
@@ -53,7 +54,8 @@ export default function PayFirstReturn({ sessionId, linkTicket, supabaseUrl, onL
 
   const line = phase === "setting_up" ? PAY_FIRST_COPY.settingUp
     : phase === "already_member" ? PAY_FIRST_COPY.alreadyHaveMembership
-      : phase === "login" ? PAY_FIRST_COPY.logInWithCheckoutEmail : PAY_FIRST_COPY.stillSettingUp;
+      : phase === "login" ? PAY_FIRST_COPY.logInWithCheckoutEmail
+        : phase === "delayed" ? PAY_FIRST_COPY.delayed : PAY_FIRST_COPY.stillSettingUp;
   return (
     <div data-pay-first-return={phase} role="status" aria-live="polite" style={{
       margin: "0 0 14px", padding: "16px 14px", borderRadius: 12, textAlign: "center",
