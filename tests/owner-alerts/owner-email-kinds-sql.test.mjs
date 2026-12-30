@@ -91,11 +91,11 @@ test('the owner email claims signups, guides, payments and fixes only', { skip: 
     const py = JSON.parse((await exec('python3', ['-c', `import importlib.util,json
 spec=importlib.util.spec_from_file_location('sn', ${JSON.stringify(PY)}); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 print(json.dumps(list(m.TEXT_KINDS)))`])).stdout);
-    // The pay-first kinds arrive with 20261120190000, which this database
-    // does not load; that migration's own list is checked against them below.
-    const PAY_FIRST = ['PAID, NO LOGIN YET', 'SIGN-UP NEEDS YOU', 'DISPUTE OPENED'];
+    // The pay-first kinds arrive with 20261120190000 and 20261230030000, which
+    // this database does not load; the last one's own list is checked below.
+    const PAY_FIRST = ['PAID, NO LOGIN YET', 'SIGN-UP NEEDS YOU', 'DISPUTE OPENED', 'CHECKOUT ABANDONED'];
     assert.deepEqual(await pg.value('public.owner_notify_email_kinds()'), [...py.filter(k => !PAY_FIRST.includes(k)), 'FIXED', 'FIXED BY ITSELF']);
-    const payFirst = fs.readFileSync(path.join(root, 'supabase/migrations/20261120190000_pay_first_signup.sql'), 'utf8');
+    const payFirst = fs.readFileSync(path.join(root, 'supabase/migrations/20261230030000_checkout_abandoned_notice.sql'), 'utf8');
     const fn = payFirst.slice(payFirst.indexOf('function public.owner_notify_email_kinds()'));
     const listed = fn.slice(fn.indexOf('array['));
     const kinds = [...listed.slice(0, listed.indexOf(']')).matchAll(/'([^']+)'/g)].map(m => m[1]);

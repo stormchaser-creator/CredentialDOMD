@@ -14,6 +14,9 @@ import { billingChain, lit, readMigration, text } from '../billing/billingChainF
 const NAME = '20261120190000_pay_first_signup';
 const MIGRATION = fs.readFileSync(new URL(`../../supabase/migrations/${NAME}.sql`, import.meta.url), 'utf8');
 const ROLLBACK = fs.readFileSync(new URL(`../../docs/rollback/${NAME}.rollback.sql`, import.meta.url), 'utf8');
+const ABANDONED = '20261230030000_checkout_abandoned_notice';
+const ABANDONED_NOTICE = fs.readFileSync(new URL(`../../supabase/migrations/${ABANDONED}.sql`, import.meta.url), 'utf8');
+const ABANDONED_ROLLBACK = fs.readFileSync(new URL(`../../docs/rollback/${ABANDONED}.rollback.sql`, import.meta.url), 'utf8');
 const digest = () => crypto.randomBytes(32).toString('hex');
 const ip = n => crypto.createHash('sha256').update(`ip${n}`).digest('hex').slice(0, 32);
 
@@ -284,6 +287,44 @@ test('pay-first holds, adoption and settlement on the real billing chain', { ski
     assert.equal(await value(`record_billing_dispute('dp_1',true,'ch_1',9900,'fraudulent','${customer(10)}')`), true);
     const rows = await ownerRows('DISPUTE OPENED');
     assert.equal(rows.length, 1);
+  });
+
+  await t.test('an abandoned Checkout is one owner row, unless the visitor came back', async () => {
+    await sql(`delete from pay_first_signups where state in ('creating','open','expired')`);
+    await sql(ABANDONED_NOTICE); await sql(ABANDONED_NOTICE);
+    const open = async (n, session, ago) => {
+      const h = await hold(n);
+      assert.equal(await value(`save_pay_first_session('${h.signup_id}','${session}')`), true);
+      await sql(`update pay_first_signups set created_at=now()-interval '${ago}' where signup_id='${h.signup_id}'`);
+      return h.signup_id;
+    };
+    const release = s => value(`release_pay_first_hold('${s}',${lit({ session_id: s, status: 'expired', payment_status: 'unpaid', subscription_id: null })})`);
+    const keys = async () => (await ownerRows('CHECKOUT ABANDONED')).map(r => r.key).sort();
+    const left = await open(60, 'cs_left60', '3 hours');
+    await sql(`insert into pay_first_signups(livemode,state,nonce_digest,consent_version,consent_hash,consent_text,price_id,price_phase,expires_at)
+      select livemode,'expired',nonce_digest,consent_version,consent_hash,consent_text,price_id,price_phase,expires_at from pay_first_signups where signup_id='${left}'`);
+    assert.deepEqual(await keys(), [], 'still open, and a hold that never reached Stripe, are not reported');
+    assert.equal(await release('cs_left60'), true);
+    const rows = await ownerRows('CHECKOUT ABANDONED');
+    assert.deepEqual(rows.map(r => [r.key, r.name, r.email]), [[`payfirst:${left}:abandoned`, 'Visitor with no account', '']]);
+    assert.match(rows[0].extra, /^Core, founding, opened \d{4}-\d\d-\d\d \d\d:\d\d UTC, left without paying$/);
+    // Someone else leaves, then opens another: silent while that one is open, reported once if it is left too.
+    await open(61, 'cs_first61', '5 hours');
+    const second = await open(61, 'cs_second61', '3 hours');
+    await release('cs_first61');
+    assert.deepEqual(await keys(), [`payfirst:${left}:abandoned`]);
+    await release('cs_second61');
+    assert.deepEqual(await keys(), [`payfirst:${left}:abandoned`, `payfirst:${second}:abandoned`].sort());
+    await sql(`update pay_first_signups set updated_at=now()-interval '8 days' where signup_id='${left}'`);
+    assert.deepEqual(await keys(), [`payfirst:${second}:abandoned`], 'nothing older than a week');
+    const kinds = async () => JSON.parse(await sql('select to_jsonb(owner_notify_email_kinds())'));
+    assert.ok((await kinds()).includes('CHECKOUT ABANDONED'));
+    await sql(ABANDONED_ROLLBACK); await sql(ABANDONED_ROLLBACK);
+    assert.equal((await kinds()).includes('CHECKOUT ABANDONED'), false);
+    assert.deepEqual(await keys(), []);
+    assert.equal((await ownerRows('DISPUTE OPENED')).length, 1, 'the other pay-first rows stay');
+    // Left applied, so the pay-first rollback below is tested with it in place.
+    await sql(ABANDONED_NOTICE);
   });
 
   await t.test('roles: nothing for anon or members', async () => {

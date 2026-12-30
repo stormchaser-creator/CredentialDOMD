@@ -35,6 +35,7 @@ const SAMPLES = [
   [row('INVITE SENT', 'Colleague', 'colleague@example.test', 'founding, $99/yr offer', 'invite:1:sent')],
   [row('REFUND NEEDS SUPPORT', '', '', '$99, needs support', 'refund:1:x'), row('guide only', 'G', 'g@example.test', 'guide')],
   [row('BETA JOINED', 'B', 'b@example.test')],
+  [row('CHECKOUT ABANDONED', 'Visitor with no account', '', 'Core, founding, opened 2026-12-29 14:05 UTC, left without paying', 'payfirst:1:abandoned')],
   // What was fixed (2026-10-30): its own headline when nothing else came, an activity line when something did.
   [row('FIXED BY ITSELF', 'Synthetic Member', 'member@example.test', 'the membership check answered after a connection problem.')],
   [row('FIXED', 'Synthetic Member', 'member@example.test', 'Synthetic CME question', 'fixed:1'), row('FIXED BY ITSELF', 'signed-out', '', 'x')],
