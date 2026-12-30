@@ -45,6 +45,10 @@ const { default: AuthGate, gateView, APP_PREFETCH_DELAY_MS } = gateModule.export
 test('which screen: sign-in without the app for a visitor Clerk says is signed out; the app for a member or a signed-in session', () => {
   assert.equal(gateView({ isLoaded: true, userId: null, appWanted: false }), 'sign-in');
   assert.equal(gateView({ isLoaded: false, userId: null, appWanted: false }), 'wait');
+  // Every Sign up on the site opens /app/?start=signup, which needs nothing from Clerk to reach Checkout.
+  assert.equal(gateView({ isLoaded: false, userId: null, appWanted: false, signup: true }), 'sign-in', 'the sign-up page does not wait for Clerk');
+  assert.equal(gateView({ isLoaded: false, userId: null, appWanted: true, signup: true }), 'app', 'a member on this device still gets the app');
+  assert.equal(gateView({ isLoaded: true, userId: 'user_synthetic', appWanted: false, signup: true }), 'app', 'a signed-in member never sees the sign-up page');
   assert.equal(gateView({ isLoaded: true, userId: 'user_synthetic', appWanted: false }), 'app');
   assert.equal(gateView({ isLoaded: false, userId: null, appWanted: true }), 'app', 'a member on this device: the app at once (and its offline fallback)');
   assert.equal(gateView({ isLoaded: true, userId: null, appWanted: true }), 'app', 'a member who signed out keeps the app, whose own sign-in screen shows');

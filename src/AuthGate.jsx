@@ -6,6 +6,7 @@ import { recoverStartupModule, waitForStartupReload } from "./utils/startupModul
 import { readLastIdentity } from "./utils/offlineSession";
 import { stashAppDeepLink, takeAppDeepLink } from "./utils/supportDeepLink.js";
 import { watchChunkFailures, CHUNK_RETRY_DELAY_MS } from "./utils/chunkRecovery.js";
+import { PAY_FIRST_SIGNUP_ENABLED, readStartSignup } from "./utils/payFirstSignup.js";
 import { deferChunkFailure, reportError, setErrorScreen } from "./lib/errorReport.js";
 
 // The sign-in screen used to wait for the whole app: one 4.3 MB script (1.3 MB
@@ -55,9 +56,15 @@ const WAIT_CHUNK_FIXED_MESSAGE = "Fixed by itself: the sign-in library loaded af
 
 const knownMember = () => { try { return !!readLastIdentity(); } catch { return false; } };
 
+// /app/?start=signup, where every Sign up on the site leads. That screen takes
+// the Terms tick and opens Stripe Checkout with no help from Clerk, so it does
+// not wait for Clerk's script: a buyer on a slow connection, or on a network
+// that blocks the script, saw a blank page (readiness audit 2026-12-30).
+const signupPage = () => PAY_FIRST_SIGNUP_ENABLED && readStartSignup(globalThis.window?.location?.search);
+
 /** Which screen: "sign-in" (no app), "wait" (Clerk loading, no member here), or "app". */
-export function gateView({ isLoaded, userId, appWanted }) {
-  if (isLoaded && !userId && !appWanted) return "sign-in";
+export function gateView({ isLoaded, userId, appWanted, signup = false }) {
+  if ((isLoaded || signup) && !userId && !appWanted) return "sign-in";
   if (appWanted || (isLoaded && !!userId)) return "app";
   return "wait";
 }
@@ -66,7 +73,7 @@ export default function AuthGate() {
   const { isLoaded, userId } = useAuth();
   const signedOut = isLoaded && !userId;
   const [appWanted, setAppWanted] = useState(knownMember);
-  const view = gateView({ isLoaded, userId, appWanted });
+  const view = gateView({ isLoaded, userId, appWanted, signup: signupPage() });
   useEffect(() => { setErrorScreen(view); }, [view]);
   useEffect(() => { if (isLoaded && userId) setAppWanted(true); }, [isLoaded, userId]);
 

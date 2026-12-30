@@ -9,8 +9,8 @@
 <meta name="keywords" content="{{STATE_NAME}} medical license renewal, {{STATE_ABBREVIATION}} medical license, {{BOARD_NAME}}, {{STATE_NAME}} CME requirements, medical license renewal {{STATE_NAME}}, physician license {{STATE_ABBREVIATION}}">
 
 <!-- Open Graph -->
-<meta property="og:title" content="Medical License Renewal in {{STATE_NAME}}: {{YEAR}} Complete Guide">
-<meta property="og:description" content="Everything physicians need to know about renewing their {{STATE_NAME}} medical license in {{YEAR}}. CME requirements, fees, deadlines, and step-by-step process.">
+<meta property="og:title" content="Medical License Renewal in {{STATE_NAME}}: Complete Guide">
+<meta property="og:description" content="Everything physicians need to know about renewing their {{STATE_NAME}} medical license. CME requirements, fees, deadlines, and step-by-step process.">
 <meta property="og:image" content="https://credentialdomd.com/og-image.png">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://credentialdomd.com/states/{{STATE_SLUG}}">
@@ -18,7 +18,7 @@
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{STATE_NAME}} Medical License Renewal: {{YEAR}} Guide">
+<meta name="twitter:title" content="{{STATE_NAME}} Medical License Renewal Guide">
 <meta name="twitter:description" content="{{FEE_SHORT}} fee, {{CME_TITLE_PHRASE}}{{META_DUE_PHRASE}}. Board portal, fees, deadlines, verified from the {{BOARD_NAME}}.">
 
 <!-- Canonical -->
@@ -52,6 +52,18 @@
   "totalTime": "{{PROCESSING_TIME_ISO}}",{{ESTIMATED_COST_BLOCK}}
   "step": [
     {{HOWTO_SCHEMA_STEPS}}
+  ]
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://credentialdomd.com/" },
+    { "@type": "ListItem", "position": 2, "name": "License renewal by state", "item": "https://credentialdomd.com/states/" },
+    { "@type": "ListItem", "position": 3, "name": "{{STATE_NAME}}", "item": "https://credentialdomd.com/states/{{STATE_SLUG}}" }
   ]
 }
 </script>
@@ -309,7 +321,7 @@ a:hover { color: var(--emerald-light); }
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
       {{STATE_NAME}} ({{STATE_ABBREVIATION}})
     </div>
-    <h1>{{STATE_NAME}} Medical License Renewal, <span class="accent">{{YEAR}}</span></h1>
+    <h1>{{STATE_NAME}} <span class="accent">Medical License Renewal</span></h1>
     <p class="hero-subtitle hero-subtitle--lead">{{RENEWAL_CYCLE}} renewal through the {{BOARD_NAME}}. Verified from the board's own pages, {{VERIFIED_DATE}}.</p>
     <!-- The guides take most of the site's traffic and used to say nothing about
          the product or its price. Paid mode paints the founding offer here; off
@@ -507,7 +519,7 @@ a:hover { color: var(--emerald-light); }
       </div>
     </div>
     <div class="footer-disclaimer">
-      <strong>Disclaimer:</strong> This guide is provided for informational purposes only and should not be considered legal advice. Requirements may change. Always verify current requirements directly with the <a href="{{BOARD_URL}}" target="_blank" rel="noopener">{{BOARD_NAME}}</a>. Last updated {{YEAR}}.
+      <strong>Disclaimer:</strong> This guide is provided for informational purposes only and should not be considered legal advice. Requirements may change. Always verify current requirements directly with the <a href="{{BOARD_URL}}" target="_blank" rel="noopener">{{BOARD_NAME}}</a>. Checked {{VERIFIED_DATE}}.
     </div>
   </div>
 </footer>

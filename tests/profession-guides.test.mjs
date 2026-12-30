@@ -189,6 +189,9 @@ test('every guide title fits 60 characters and every description 155, each uniqu
     assert.ok(title.includes(phrase), `${file}: the title leads with the query: ${title}`);
     assert.doesNotMatch(title, /CredentialDOMD|\{\{|undefined|null/, file);
     assert.doesNotMatch(description, /\{\{|undefined|\bnull\b|[–—]/, file);
+    // A printed year goes stale on January 1 (2026-12-30).
+    assert.doesNotMatch(title, /\b20\d\d\b/, `${file}: no year in the title: ${title}`);
+    assert.match(html, /"@type": ?"BreadcrumbList"/, `${file}: breadcrumb markup`);
     titles.add(title); descriptions.add(description);
   }
   assert.equal(titles.size, 153, 'titles are unique');

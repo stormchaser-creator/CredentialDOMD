@@ -23,7 +23,6 @@ const __dirname = path.dirname(__filename);
 const TEMPLATE_PATH = path.join(__dirname, '..', 'state-template.html');
 const DATA_PATH = path.join(__dirname, 'states-data.json');
 const OUTPUT_DIR = __dirname;
-const YEAR = new Date().getFullYear();
 
 // ─── Load Files ──────────────────────────────────────────────────
 
@@ -342,6 +341,9 @@ function metaDuePhrase(state) {
 // CredentialDOMD"), dropping the fee and the CME hours that are the reason to
 // click. Each is now the fullest wording that fits, tried in order. The brand
 // is left off the title: Google prints the site name on its own line.
+// No year in the title or heading (2026-12-30): a printed "2026" goes stale on
+// January 1, and a new year would claim a check that was not made. The page
+// says when its facts were checked instead.
 const TITLE_MAX = 60;
 const DESCRIPTION_MAX = 155;
 const firstThatFits = (candidates, max) => candidates.filter(Boolean).find((c) => c.length <= max) || candidates.filter(Boolean).pop();
@@ -352,12 +354,11 @@ function pageTitle(state) {
   const cme = cmeTitlePhrase(state);
   const cmeShort = state.cmeHours === 0 ? 'no CME' : state.cmeHours == null ? null : `${state.cmeHours} hrs CME`;
   return firstThatFits([
-    fee && `${base} ${YEAR}: ${fee} fee, ${cme}`,
-    fee && cmeShort && `${base} ${YEAR}: ${fee} fee, ${cmeShort}`,
+    fee && `${base}: ${fee} fee, ${cme}`,
     fee && cmeShort && `${base}: ${fee} fee, ${cmeShort}`,
-    !fee && `${base} ${YEAR}: ${cme}`,
-    fee && `${base} ${YEAR}: ${fee} fee`,
-    `${base} ${YEAR}`,
+    !fee && `${base}: ${cme}`,
+    fee && `${base}: ${fee} fee`,
+    base,
   ], TITLE_MAX);
 }
 
@@ -460,7 +461,6 @@ function generateStatePage(state, allStates, template) {
     // filled in the fragment pass below; listing it here with '' deleted the
     // placeholder before that pass ran, leaving the hero sentence empty.
     '{{VERIFIED_DATE}}': (state.verified && state.verified.startsWith('2026-08')) ? 'August 2026' : 'recently',
-    '{{YEAR}}': String(YEAR),
     '{{FEE_SHORT}}': feeShort(state) || 'see board',
     '{{PAGE_TITLE}}': escapeHtml(pageTitle(state)),
     '{{PAGE_DESCRIPTION}}': escapeHtml(pageDescription(state)),
@@ -508,7 +508,6 @@ function main() {
   console.log(`Template: ${TEMPLATE_PATH}`);
   console.log(`Data: ${DATA_PATH}`);
   console.log(`Output: ${OUTPUT_DIR}`);
-  console.log(`Year: ${YEAR}`);
   console.log(`States to generate: ${statesToGenerate.length}`);
   if (dryRun) console.log(`MODE: DRY RUN (no files will be written)\n`);
   else console.log('');

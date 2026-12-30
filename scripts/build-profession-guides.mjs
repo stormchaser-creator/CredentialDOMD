@@ -341,9 +341,13 @@ function renderPage(m, parts) {
     ? `<section class="container content-section">\n  <h2>Sources</h2>\n  <p>Checked ${esc(when)}. Rules change; the board's own page is the authority.</p>\n  <ul class="rule-list">${m.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener nofollow">${esc(s.cite)}</a></li>`).join('')}</ul>\n</section>`
     : '';
   const footer = parts.footer.split('{{BOARD_URL}}').join(esc(m.boardUrl || 'https://credentialdomd.com/states/')).split('{{BOARD_NAME}}').join(esc(m.board))
-    // The year the rules were checked, not today's: the page must not change on its own.
-    .split('{{YEAR}}').join(esc(String(m.verified || '').slice(0, 4)));
+    // When the rules were checked, not today: the page must not change on its own.
+    .split('{{VERIFIED_DATE}}').join(esc(when || 'recently'));
   if (/\{\{[A-Z_]+\}\}/.test(footer + parts.nav)) throw Error('unfilled placeholder in the shared header or footer');
+  const crumbs = [['Home', 'https://credentialdomd.com/'], ['License renewal by state', 'https://credentialdomd.com/states/'],
+    [state.name, `https://credentialdomd.com/states/${state.slug}`], [P.noun.charAt(0).toUpperCase() + P.noun.slice(1), url]];
+  const breadcrumb = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }).replace(/</g, '\\u003c')}</script>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -365,6 +369,7 @@ ${m.indexable ? '' : '<meta name="robots" content="noindex">\n'}<meta property="
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+${breadcrumb}
 ${parts.style}
 <link rel="stylesheet" href="/support-nav.css">
 <script src="/support-nav.js" defer></script>

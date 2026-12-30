@@ -1,4 +1,5 @@
 import { PUBLIC_LAUNCH_MODE, publicLaunchPresentation, FOUNDING_AVAILABILITY, FOUNDING_RATE_LOCK } from '../src/content/publicLaunch.mjs';
+import { SIGNUP_VALUE_LINE } from '../src/content/membershipCopy.js';
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 /**
@@ -149,10 +150,14 @@ export function renderLaunchSlot(slot, fallback, surface, view) {
   // Same approved strings and data attributes as the home hero, so membership-offer.js
   // repaints this block when the live phase changes. No new claims, no new price.
   if (slot === 'guide-offer') return '<div class="guide-offer" style="margin:18px 0 0;padding:18px 20px;border:1px solid var(--emerald);border-radius:14px;background:var(--emerald-glow);max-width:600px;">'
-    + `<p data-membership-hero-headline style="font-size:19px;font-weight:750;line-height:1.3;margin:0 0 6px;">${escapeHtml(view.foundingOffer)}</p>`
-    + '<p style="font-size:14.5px;line-height:1.55;margin:0 0 6px;color:var(--text-secondary);">Use CredentialDOMD to organize your saved licenses, renewal dates and CME alongside your professional documents.</p>'
+    // What it is comes before what it costs (2026-12-30): a reader from a search
+    // engine has never heard of us, and the box opened with a plan name.
+    + '<p style="font-size:19px;font-weight:750;line-height:1.3;margin:0 0 6px;">Track your licenses, DEA, boards and CME in one place</p>'
+    + `<p style="font-size:14.5px;line-height:1.55;margin:0 0 8px;color:var(--text-secondary);">CredentialDOMD ${escapeHtml(SIGNUP_VALUE_LINE.charAt(0).toLowerCase() + SIGNUP_VALUE_LINE.slice(1))}</p>`
+    + `<p data-membership-hero-headline style="font-size:15px;font-weight:700;line-height:1.4;margin:0 0 4px;">${escapeHtml(view.foundingOffer)}</p>`
     + '<p data-membership-hero-note style="font-size:13.5px;line-height:1.5;margin:0 0 14px;color:var(--text-secondary);">The founding annual rate stays locked for life while membership remains active.</p>'
     + `<a href="${escapeHtml(view.primaryAction.href)}" style="display:inline-block;background:var(--emerald);color:#0d0d1a;border-radius:10px;padding:12px 22px;font-weight:700;font-size:15px;text-decoration:none;">${escapeHtml(view.primaryAction.label)}</a>`
+    + '<a href="/#app" style="display:inline-block;margin-left:14px;padding:12px 0;font-size:14.5px;font-weight:600;">See the app</a>'
     // Every signup button states the guarantee (33363fee). Same sentence, one source.
     + `<p style="font-size:12.5px;line-height:1.5;margin:10px 0 0;color:var(--text-secondary);">${escapeHtml(SIGNUP_NOTE)}</p>`
     + '</div>';
